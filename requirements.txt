@@ -1,0 +1,12 @@
+copernicusmarine>=2.0
+cdsapi>=0.7
+pyTMD>=2.1
+utide
+numpy
+pandas
+xarray
+netCDF4
+scipy
+gsw
+rioxarray
+matplotlib
