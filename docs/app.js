@@ -1,245 +1,389 @@
-// Dashboard Kelompok 18. Semua angka dibaca dari data/*.json (dibuat 03_dashboard/build_dashboard_data.py)
-const BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
-const BULAN_PANJANG = {Jan: "Januari", Feb: "Februari", Mar: "Maret", Apr: "April", Mei: "Mei", Jun: "Juni", Jul: "Juli",
-  Agu: "Agustus", Sep: "September", Okt: "Oktober", Nov: "November", Des: "Desember"};
-const WARNA = {deep: "#1E4E66", mark: "#B0306A", shoal: "#6FA8B8", ochre: "#B07A1F", kelp: "#2F6B4F", grey: "#8A989F", ink: "#14212B"};
-// skala YlGnBu, sama dengan peta φ di build_dashboard_data.py
-const YLGNBU = ["#ffffd9","#edf8b1","#c7e9b4","#7fcdbb","#41b6c4","#1d91c0","#225ea8","#253494","#081d58"];
-const fmt = (x, d = 1) => (x === null || x === undefined || Number.isNaN(x)) ? "–" :
-  Number(x).toLocaleString("id-ID", {minimumFractionDigits: d, maximumFractionDigits: d});
-const get = p => fetch(p, {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(p); return r.json(); });
-const PLOT = {displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"]};
+// Dashboard Kelompok 18. Semua angka dibaca dari data/*.json (dibuat 03_dashboard/build_dashboard_data.py).
+// Teks dwibahasa ada di i18n.js.
+const W = {deep: "#1E4E66", mark: "#B0306A", shoal: "#6FA8B8", ochre: "#B07A1F", kelp: "#2F6B4F", grey: "#8A989F", ink: "#14212B"};
+const KELAS_WARNA = ["#edf8b1", "#7fcdbb", "#1d91c0", "#253494"];
 const GRID = "#dde4e6";
-const LAY = (extra = {}) => Object.assign({
-  margin: {l: 56, r: 12, t: 8, b: 44}, font: {family: "Atkinson Hyperlegible, sans-serif", size: 12, color: WARNA.ink},
-  legend: {orientation: "h", y: -0.22}, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-  xaxis: {gridcolor: GRID}, yaxis: {gridcolor: GRID}}, extra);
-const skala = (v, lo, hi) => YLGNBU[Math.round(Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * (YLGNBU.length - 1))];
-const panjang = b => BULAN_PANJANG[b] || b;
+const PLOT = {displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"]};
+const S0 = {lang: "id", D: null, tab: "beranda", bulan: 4, lapisan: "phi", titik: null, teknisDigambar: false, tourStep: 0};
 
-Promise.all(["data/ringkasan.json","data/seri.json","data/peta_layer.json","data/garis.json","data/stasiun.json",
-  "data/konstanta.json","data/prediksi_proposal.json","data/datasets.json"].map(get))
-.then(([R, S, L, G, ST, C, P, D]) => {
-  hero(R, S, L); ringkasan(R); peta(L, G, ST, C); stasiun(ST);
-  prediksi(P, R, S); klaim(R, S); kalkulator(C, S); dataset(D);
-}).catch(e => { document.getElementById("jawab").textContent =
-  "Data gagal dimuat (" + e.message + "). Muat ulang halaman, atau periksa folder docs/data."; });
+const simpanLokal = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const bacaLokal = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const t = k => T[S0.lang][k];
+const fmt = (x, d = 1) => (x === null || x === undefined || Number.isNaN(x)) ? "–" :
+  Number(x).toLocaleString(S0.lang === "id" ? "id-ID" : "en-GB", {minimumFractionDigits: d, maximumFractionDigits: d});
+const get = p => fetch(p, {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(p); return r.json(); });
+const $ = id => document.getElementById(id);
+const LAY = (extra = {}) => Object.assign({margin: {l: 56, r: 12, t: 8, b: 44},
+  font: {family: "Atkinson Hyperlegible, sans-serif", size: 12, color: W.ink}, legend: {orientation: "h", y: -0.22},
+  paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", xaxis: {gridcolor: GRID}, yaxis: {gridcolor: GRID}}, extra);
+const kelas = (phi, C) => phi === null ? null : phi < C.PHI_KELAS[0] ? 0 : phi < C.PHI_KELAS[1] ? 1 : phi < C.PHI_KELAS[2] ? 2 : 3;
 
-// daftar isi: tandai bagian yang sedang dibaca
-const tocLinks = [...document.querySelectorAll("#toc a")];
-const pengamat = new IntersectionObserver(es => es.forEach(e => {
-  if (e.isIntersecting) tocLinks.forEach(a => a.classList.toggle("aktif", a.getAttribute("href") === "#" + e.target.id));
-}), {rootMargin: "-35% 0px -60% 0px"});
-document.querySelectorAll("main section").forEach(s => pengamat.observe(s));
+// ---------------------------------------------------------------- muat data
+Promise.all(["ringkasan","seri","peta_layer","garis","stasiun","konstanta","prediksi_proposal","datasets","titik"].map(n => get(`data/${n}.json`)))
+.then(([R, S, L, G, ST, C, P, D, TT]) => {
+  R._rasio = Math.round(R.phi_timur_apr / R.phi_barat_apr);
+  S0.D = {R, S, L, G, ST, C, P, D, TT};
+  const qs = new URLSearchParams(location.search);
+  S0.lang = qs.get("lang") === "en" || (!qs.get("lang") && bacaLokal("lang") === "en") ? "en" : "id";
+  siapkanPeta(); siapkanSimulasi(); siapkanTab(); gantiBahasa(S0.lang);
+}).catch(e => { document.querySelector("main").insertAdjacentHTML("afterbegin",
+  `<p class="wrap">Data gagal dimuat (${e.message}). Muat ulang halaman. / Data failed to load; please reload.</p>`); });
 
-// ---------------------------------------------------------------- pembuka
-function hero(R, S, L) {
-  document.getElementById("jawab").textContent =
-    `Tidak sepanjang tahun. Perairan dangkal dekat pantai memang teraduk, tetapi bagian tengah dan timur yang lebih dalam ` +
-    `berlapis hampir sepanjang tahun, paling kuat pada ${panjang(R.phi_maks_bulan)} dan ${panjang(R.phi_maks2_bulan)}.`;
-  const lo = L.phi.vmin, hi = L.phi.vmax, rows = Object.entries(S.phi_kedalaman).reverse();
-  let h = `<table aria-label="φ per bulan dan kelas kedalaman"><tr><th class="row"></th>${BULAN.map(b => `<th>${b}</th>`).join("")}</tr>`;
-  rows.forEach(([k, v]) => {
-    h += `<tr><th class="row">${k}</th>` + v.map((x, i) => {
-      const gelap = (x - lo) / (hi - lo) > 0.45;
-      return `<td style="background:${skala(x, lo, hi)};color:${gelap ? "#fff" : WARNA.ink}" title="${k}, ${BULAN[i]}: φ = ${fmt(x)} J/m³">${fmt(x, 0)}</td>`;
-    }).join("") + "</tr>";
-  });
-  h += `</table><div class="kunci">φ (J/m³) ${lo}<span class="bar" style="background:linear-gradient(90deg,${YLGNBU.join(",")})"></span>${hi}</div>`;
-  document.getElementById("strip").innerHTML = h;
+// ---------------------------------------------------------------- bahasa
+function gantiBahasa(lang) {
+  S0.lang = lang; simpanLokal("lang", lang); document.documentElement.lang = lang;
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+  document.querySelectorAll("[data-i18n]").forEach(el => { const v = t(el.dataset.i18n); if (typeof v === "string") el.textContent = v; });
+  document.title = t("judul");
+  renderBeranda(); renderFaq(); renderLapisan(); gambarPeta(); renderKartu(); renderSimulasi();
+  S0.teknisDigambar = false; if (S0.tab === "teknis") renderTeknis();
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => gantiBahasa(b.dataset.lang)));
+
+// ---------------------------------------------------------------- tab
+function siapkanTab() {
+  const buka = () => {
+    const [nama, q] = location.hash.replace("#", "").split("?");
+    const tab = ["beranda","peta","faq","simulasi","teknis"].includes(nama) ? nama : "beranda";
+    S0.tab = tab;
+    document.querySelectorAll(".tab").forEach(s => s.hidden = s.id !== `tab-${tab}`);
+    document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-selected", a.dataset.tab === tab));
+    if (tab === "peta") {
+      setTimeout(() => S0.map.invalidateSize(), 50);
+      const p = new URLSearchParams(q || "");
+      if (p.get("lat") && p.get("lon")) pilihTitik(+p.get("lat"), +p.get("lon"), false);
+      if (!bacaLokal("tourSelesai")) tampilTour(0);
+    }
+    if (tab === "teknis") renderTeknis();
+    window.scrollTo(0, 0);
+  };
+  window.addEventListener("hashchange", buka); buka();
 }
 
-// ---------------------------------------------------------------- ringkasan
-function ringkasan(R) {
-  document.getElementById("ringkasanTeks").innerHTML = `
-  <p><b>Kapan paling buruk?</b> Lapisan paling kuat pada ${panjang(R.phi_maks_bulan)} dan ${panjang(R.phi_maks2_bulan)}, saat
-  angin melemah di antara dua musim monsun dan matahari memanaskan permukaan. Air permukaan yang hangat dan tawar mengapung di
-  atas air dasar. Bagian laut yang berlapis mencapai ${R.frac_berlapis_maks}% luas paparan, dan turun ke ${R.frac_berlapis_min}%
-  saat angin monsun timur paling kencang.</p>
-  <p><b>Di mana?</b> Di perairan yang dalamnya lebih dari 40 m, di bagian tengah dan timur Laut Jawa. Pada April, lapisan di
-  bagian timur sekitar ${fmt(R.phi_timur_apr / R.phi_barat_apr, 0)} kali lebih kuat daripada di bagian barat.</p>
-  <p><b>Kenapa ikan dasar bisa hilang?</b> Saat kolom air berlapis, air dekat dasar terputus dari permukaan sehingga pasokan
-  oksigen ke dasar berkurang. Ikan demersal cenderung menjauhi air dasar yang miskin oksigen.</p>
-  <p><b>Apa penyebabnya?</b> Pengaduk utama Laut Jawa adalah angin monsun, bukan pasang surut. Arus pasut umumnya lemah
-  (median ${fmt(R.ueff_median, 2)} m/s) dan hanya mengaduk sekitar ${R.persen_teraduk_pasut}% luas, terutama di selat dan pantai
-  dangkal. Sekitar separuh kekuatan lapisan berasal dari air bersalinitas rendah; sebagian dibawa dari Laut Cina Selatan lewat
-  Selat Karimata (rata-rata ${fmt(Math.abs(R.karimata_Qv), 2)} Sv masuk ke Laut Jawa).</p>
-  <p><b>Saran:</b> pantau oksigen dekat dasar di perairan tengah dan timur pada Maret–Mei dan Oktober–November. Pengukuran suhu,
-  salinitas, dan oksigen modern di Laut Jawa hampir tidak ada; data in situ terbuka yang tersedia sebagian besar dari sebelum 1980.</p>`;
+// ---------------------------------------------------------------- beranda
+function renderBeranda() {
+  const {R, S, C} = S0.D;
+  $("jawab").textContent = t("jawab")(R);
+  $("stripCap").textContent = t("strip_cap");
+  const rows = Object.values(S.phi_kedalaman).map((v, i) => [t("kedalaman")[i], v]).reverse();
+  let h = `<table aria-label="${t("strip_cap")}"><tr><th class="row"></th>${t("bln").map(b => `<th>${b}</th>`).join("")}</tr>`;
+  rows.forEach(([k, v]) => {
+    h += `<tr><th class="row">${k}</th>` + v.map((x, i) => {
+      const c = kelas(x, C);
+      return `<td style="background:${KELAS_WARNA[c]}" title="${k}, ${t("bulan")[i]}: ${t("kelas")[c]} (φ = ${fmt(x)} J/m³)"></td>`;
+    }).join("") + "</tr>";
+  });
+  h += `</table><div class="kunci">${t("kelas").map((n, i) => `<span><i style="background:${KELAS_WARNA[i]}"></i>${n}</span>`).join("")}</div>`;
+  $("strip").innerHTML = h;
+  $("ringkasan").innerHTML = t("ringkasan")(R);
+}
+
+// ---------------------------------------------------------------- tanya-jawab
+function renderFaq() {
+  const {R} = S0.D;
+  $("faqList").innerHTML = t("faq")(R).map(([q, a], i) => `<details${i === 0 ? " open" : ""}><summary>${q}</summary><p>${a}</p></details>`).join("");
+  $("glosarium").innerHTML = t("glosarium").map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
 }
 
 // ---------------------------------------------------------------- peta
-function peta(L, G, ST, C) {
-  const Lf = window.L;
+function siapkanPeta() {
+  const {L, G, ST, C} = S0.D, Lf = window.L;
   const map = Lf.map("map", {zoomSnap: 0.25}).setView([-5, 110.5], 6.75);
+  S0.map = map;
   Lf.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    {attribution: "Peta dasar © Esri", maxZoom: 13}).addTo(map);
+    {attribution: "© Esri", maxZoom: 13}).addTo(map);
   const grid = Lf.layerGroup().addTo(map);
-  const label = (ll, t) => Lf.marker(ll, {interactive: false, icon: Lf.divIcon({className: "graticule-label", html: t, iconSize: [44, 12]})}).addTo(grid);
-  for (let lo = 106; lo <= 115; lo++) {
-    Lf.polyline([[-8, lo], [-2, lo]], {color: "#7d8b91", weight: 0.5, opacity: 0.5, interactive: false}).addTo(grid);
-    label([-7.75, lo], `${lo}° BT`);
-  }
-  for (let la = -7; la <= -3; la++) {
-    Lf.polyline([[la, 105], [la, 116]], {color: "#7d8b91", weight: 0.5, opacity: 0.5, interactive: false}).addTo(grid);
-    label([la, 105.25], `${-la}° LS`);
-  }
-  Lf.rectangle([[-7, 106], [-3, 115]], {color: WARNA.ink, weight: 1.4, dashArray: "6 5", fill: false, interactive: false}).addTo(map);
-  let overlay = null;
-  const front = Lf.geoJSON(G.front_hu3, {style: {color: WARNA.ink, weight: 1.5}});
-  const garisCot = k => Lf.geoJSON(G[`cotidal_${k}`], {style: {color: WARNA.mark, weight: 1},
-    onEachFeature: (f, l) => l.bindTooltip(`${k.toUpperCase()} fase ${f.properties.fase}°`)});
-  const cot = {m2: garisCot("m2"), k1: garisCot("k1")};
-  const amf = Lf.geoJSON(G.amfidromik, {pointToLayer: (f, ll) => Lf.circleMarker(ll, {radius: 6, color: WARNA.mark, fillColor: "#fff", fillOpacity: 1, weight: 2})
-    .bindTooltip(`${f.properties.nama}: ${fmt(f.properties.amp_m, 3)} m`)});
-  ST.forEach(s => Lf.circleMarker([s.lat, s.lon], {radius: 7, color: "#fff", weight: 2, fillColor: WARNA.mark, fillOpacity: 1})
-    .bindPopup(`<b>${s.nama}</b><br>${fmt(-s.lat, 3)}° LS, ${fmt(s.lon, 3)}° BT<br>Sensor ${s.sensor}, data valid ${fmt(s.jam_valid_pct)}%<br>Formzahl ${fmt(s.formzahl, 2)}: ${s.tipe}`)
-    .addTo(map));
-  document.getElementById("kritisLbl").textContent = fmt(C.LOG_HU3_KRITIS, 1);
-  const sel = document.getElementById("layerSel"), bln = document.getElementById("bulanSel"), chk = document.getElementById("frontChk");
-  function draw() {
-    const k = sel.value, lay = L[k], m = +bln.value;
-    document.getElementById("bulanLbl").textContent = BULAN[m - 1];
-    document.getElementById("bulanWrap").style.display = lay.bulan ? "" : "none";
-    const src = lay.bulan ? lay.bulan[m - 1] : lay.statis;
-    if (overlay) map.removeLayer(overlay);
-    overlay = Lf.imageOverlay(src.file, src.bounds, {opacity: 0.88}).addTo(map);
-    [cot.m2, cot.k1, amf, front].forEach(x => map.removeLayer(x));
-    if (k === "m2_amp") { cot.m2.addTo(map); amf.addTo(map); }
-    if (k === "k1_amp") { cot.k1.addTo(map); amf.addTo(map); }
-    if (chk.checked) front.addTo(map);
-    document.getElementById("legendImg").src = lay.legend;
-    document.getElementById("layerSatuan").textContent = lay.satuan;
-    document.getElementById("mapCaption").innerHTML = `<b>Gambar 2.</b> ${lay.judul}${lay.bulan ? `, ${panjang(BULAN[m - 1])}` : ""}.` +
-      (chk.checked ? ` Garis hitam: front pasut, log₁₀(h/U³) = ${fmt(C.LOG_HU3_KRITIS, 1)}.` : "") +
-      (k.endsWith("_amp") ? " Garis magenta: garis cotidal tiap 30°; lingkaran putih: amplitudo minimum." : "");
-  }
-  [sel, bln, chk].forEach(e => e.addEventListener("input", draw));
-  map.on("mousemove", e => document.getElementById("coordLbl").textContent = `${fmt(-e.latlng.lat, 2)}° LS, ${fmt(e.latlng.lng, 2)}° BT`);
-  draw();
+  const label = (ll, h) => Lf.marker(ll, {interactive: false, icon: Lf.divIcon({className: "graticule-label", html: h, iconSize: [44, 12]})}).addTo(grid);
+  S0.gratLabel = [];
+  for (let lo = 106; lo <= 115; lo++) { Lf.polyline([[-8, lo], [-2, lo]], {color: "#7d8b91", weight: .5, opacity: .5, interactive: false}).addTo(grid); S0.gratLabel.push([label([-7.75, lo], ""), "lon", lo]); }
+  for (let la = -7; la <= -3; la++) { Lf.polyline([[la, 105], [la, 116]], {color: "#7d8b91", weight: .5, opacity: .5, interactive: false}).addTo(grid); S0.gratLabel.push([label([la, 106.15], ""), "lat", la]); }
+  Lf.rectangle([[-7, 106], [-3, 115]], {color: W.ink, weight: 1.4, dashArray: "6 5", fill: false, interactive: false}).addTo(map);
+  S0.front = Lf.geoJSON(G.front_hu3, {style: {color: W.ink, weight: 1.5}, interactive: false});
+  const cot = k => Lf.geoJSON(G[`cotidal_${k}`], {style: {color: W.mark, weight: 1}, interactive: false});
+  S0.cot = {m2: cot("m2"), k1: cot("k1")};
+  S0.stasiun = ST.map(s => Lf.circleMarker([s.lat, s.lon], {radius: 6, color: "#fff", weight: 2, fillColor: W.mark, fillOpacity: 1, bubblingMouseEvents: true})
+    .bindTooltip(s.nama).addTo(map));
+  S0.penanda = null;
+  map.on("click", e => pilihTitik(e.latlng.lat, e.latlng.lng, true));
+  $("bulanSel").addEventListener("input", e => { S0.bulan = +e.target.value; gambarPeta(); renderKartu(); });
+  $("frontChk").addEventListener("change", gambarPeta);
+  $("tourBtn").addEventListener("click", () => tampilTour(0));
+  $("tourLanjut").addEventListener("click", () => S0.tourStep < 2 ? tampilTour(S0.tourStep + 1) : tutupTour());
+  $("tourLewati").addEventListener("click", tutupTour);
+}
+function renderLapisan() {
+  const urut = ["phi", "hu3", "ueff", "formzahl", "k1_amp", "m2_amp", "sss", "net"];
+  $("lapisanList").innerHTML = `<legend>${t("pilih_lapisan")}</legend>` + urut.map(k =>
+    `<label><input type="radio" name="lapisan" value="${k}" ${k === S0.lapisan ? "checked" : ""}> ${t("lapisan")[k][0]}</label>`).join("");
+  $("lapisanList").querySelectorAll("input").forEach(r => r.addEventListener("change", e => { S0.lapisan = e.target.value; gambarPeta(); }));
+  S0.gratLabel && S0.gratLabel.forEach(([m, jenis, v]) => m.setIcon(window.L.divIcon({className: "graticule-label", iconSize: [44, 12],
+    html: jenis === "lon" ? (S0.lang === "id" ? `${v}° BT` : `${v}° E`) : (S0.lang === "id" ? `${-v}° LS` : `${-v}° S`)})));
+}
+function gambarPeta() {
+  if (!S0.map) return;
+  const {L, C} = S0.D, Lf = window.L, k = S0.lapisan, lay = L[k], m = S0.bulan;
+  $("bulanLbl").textContent = t("bln")[m - 1];
+  $("bulanWrap").style.opacity = lay.bulan ? 1 : .45;
+  $("bulanSel").title = lay.bulan ? "" : (S0.lang === "id" ? "Lapisan ini tidak berubah per bulan" : "This view does not change by month");
+  const src = lay.bulan ? lay.bulan[m - 1] : lay.statis;
+  if (S0.overlay) S0.map.removeLayer(S0.overlay);
+  S0.overlay = Lf.imageOverlay(src.file, src.bounds, {opacity: .88}).addTo(S0.map);
+  [S0.cot.m2, S0.cot.k1, S0.front].forEach(x => S0.map.removeLayer(x));
+  if (k === "m2_amp") S0.cot.m2.addTo(S0.map);
+  if (k === "k1_amp") S0.cot.k1.addTo(S0.map);
+  if ($("frontChk").checked || k === "hu3") S0.front.addTo(S0.map);
+  $("artiTeks").textContent = t("lapisan")[k][1];
+  $("legendImg").src = lay.legend; $("legendImg").alt = t("lapisan")[k][0];
+}
+function tampilTour(i) {
+  S0.tourStep = i; const [j, isi] = t("tour")[i];
+  $("tour").hidden = false; $("tourJudul").textContent = j; $("tourTeks").textContent = isi;
+  $("tourLanjut").textContent = i < 2 ? t("tour_lanjut") : t("tour_selesai"); $("tourLewati").textContent = t("tour_lewati");
+}
+function tutupTour() { $("tour").hidden = true; simpanLokal("tourSelesai", "1"); }
+
+// titik
+function indeksTerdekat(arr, v) { let b = 0, d = Infinity; arr.forEach((x, i) => { const e = Math.abs(x - v); if (e < d) { d = e; b = i; } }); return b; }
+function pilihTitik(lat, lon, perbaruiUrl) {
+  const {TT} = S0.D;
+  const i = indeksTerdekat(TT.lat, lat), j = indeksTerdekat(TT.lon, lon);
+  S0.titik = {lat, lon, i, j, laut: !!(TT.laut[i] && TT.laut[i][j])};
+  if (S0.penanda) S0.map.removeLayer(S0.penanda);
+  S0.penanda = window.L.circleMarker([lat, lon], {radius: 8, color: W.mark, weight: 3, fillColor: "#fff", fillOpacity: 1, interactive: false}).addTo(S0.map);
+  if (perbaruiUrl) history.replaceState(null, "", `#peta?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`);
+  if (!$("tour").hidden && S0.tourStep === 2) tutupTour();
+  renderKartu();
+}
+function dataTitik() {
+  const {TT, C} = S0.D, p = S0.titik; if (!p || !p.laut) return null;
+  const {i, j} = p, m = S0.bulan - 1;
+  const phi = TT.phi[i].map(r => r[j]), phiS = TT.phiS[i].map(r => r[j]), sss = TT.sss[i].map(r => r[j]);
+  const h = TT.h[i][j], u = TT.ueff[i][j], fz = TT.formzahl[i][j];
+  const k = phi.map(x => kelas(x, C));
+  return {phi, phiS, sss, h, u, fz, k, m,
+    Q: TT.Qmap[i].map(r => r[j]), Wn: TT.Wmap[i].map(r => r[j]),
+    kelasNama: t("kelas")[k[m]], kelasArti: t("kelas_arti")[k[m]], warna: KELAS_WARNA[k[m]],
+    bulanBerlapis: k.map((c, b) => c >= 2 ? t("bln")[b] : null).filter(Boolean).join(", "),
+    pasutAduk: h && u ? Math.log10(h / u ** 3) < C.LOG_HU3_KRITIS : false,
+    tipe: fz === null ? "–" : t("tipe")[fz <= .25 ? 0 : fz <= 1.5 ? 1 : fz <= 3 ? 2 : 3],
+    porsiGaram: phi[m] > 5 && phiS[m] !== null ? Math.max(0, Math.round(100 * phiS[m] / phi[m])) : null};
+}
+function renderKartu() {
+  if (!S0.D) return;
+  const el = $("kartu"), p = S0.titik;
+  if (!p) { el.innerHTML = `<p class="kecil">${t("kartu_kosong")}</p>`; return; }
+  if (!p.laut) { el.innerHTML = `<p class="kecil">${t("kartu_darat")}</p>`; return; }
+  const d = dataTitik(), bln = t("bulan")[d.m];
+  const isi = {...d, latTxt: t("lintang")(p.lat), lonTxt: t("bujur")(p.lon), h: fmt(d.h, 0), u: fmt(d.u, 2), sss: fmt(d.sss[d.m], 1)};
+  const maks = Math.max(80, ...d.phi.filter(x => x !== null));
+  el.innerHTML = t("kartu")(isi, bln) +
+    `<p class="kecil" style="margin-top:14px">${t("grafik_titik")}</p>
+     <div class="mini">${d.phi.map((x, b) => `<div class="${b === d.m ? "aktif" : ""}" style="height:${Math.max(3, 100 * (x || 0) / maks)}%;background:${KELAS_WARNA[d.k[b]]}" title="${t("bulan")[b]}: ${t("kelas")[d.k[b]]}"></div>`).join("")}</div>
+     <div class="mini-lbl">${t("bln").map(b => `<span>${b[0]}</span>`).join("")}</div>
+     <div class="aksi">
+       <button type="button" class="btn utama kecil" id="btnSim">${t("sim_titik")}</button>
+       <button type="button" class="btn kecil" id="btnCsv">${t("unduh_csv")}</button>
+       <button type="button" class="btn kecil" id="btnLink">${t("salin_link")}</button>
+     </div>`;
+  $("btnSim").onclick = () => { isiSimulasi(d.Q[d.m], d.Wn[d.m], d.u, d.h, 0); location.hash = "#simulasi"; };
+  $("btnCsv").onclick = () => unduhCsv(p, d);
+  $("btnLink").onclick = async e => { const url = location.href.split("#")[0] + `#peta?lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}`;
+    try { await navigator.clipboard.writeText(url); e.target.textContent = t("tersalin"); } catch (err) { prompt(t("salin_link"), url); } };
+}
+function unduhCsv(p, d) {
+  const id = S0.lang === "id";
+  const baris = [
+    `# ${id ? "Lokasi" : "Location"}: ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}; ${id ? "kedalaman" : "depth"} ${fmt(d.h, 0)} m; U_eff ${d.u?.toFixed(3)} m/s; Formzahl ${d.fz?.toFixed(2)}`,
+    `# ${id ? "Sumber: GLORYS12, ERA5, GEBCO 2026, TPXO10-atlas-v2; klimatologi 2015-2024; Kelompok 18 OSPAN ITB" : "Sources: GLORYS12, ERA5, GEBCO 2026, TPXO10-atlas-v2; 2015-2024 climatology; Group 18 OSPAN ITB"}`,
+    id ? "bulan,phi_J_m3,kategori,phi_salinitas_J_m3,salinitas_permukaan_psu,fluks_panas_W_m2,angin_m_s" : "month,phi_J_m3,category,phi_salinity_J_m3,surface_salinity_psu,heat_flux_W_m2,wind_m_s"];
+  d.phi.forEach((x, b) => baris.push([t("bulan")[b], x, t("kelas")[d.k[b]], d.phiS[b], d.sss[b], d.Q[b], d.Wn[b]].join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([baris.join("\n")], {type: "text/csv"}));
+  a.download = `laut_jawa_${p.lat.toFixed(2)}_${p.lon.toFixed(2)}.csv`; a.click(); URL.revokeObjectURL(a.href);
 }
 
-// ---------------------------------------------------------------- stasiun
-function stasiun(ST) {
-  const sel = document.getElementById("stasiunSel");
-  ST.forEach((s, i) => sel.add(new Option(s.nama, i)));
-  const KONST = {O1: 0.9295, K1: 1.0027, M2: 1.9323, S2: 2.0};
-  function draw() {
+// ---------------------------------------------------------------- simulasi (panel 6)
+const SLIDER = {Q: [-20, 150, 1, "W/m²"], W: [1, 9, 0.1, "m/s"], U: [0, 0.6, 0.01, "m/s"], h: [5, 100, 1, "m"], dS: [0, 3, 0.1, "psu"]};
+S0.sim = {Q: 50, W: 3.3, U: 0.24, h: 36, dS: 0};
+function siapkanSimulasi() {
+  const b = S0.D.S.budget.domain;
+  S0.sim = {Q: Math.round(b.Q[3]), W: +b.W[3].toFixed(1), U: +b.U_eff[3].toFixed(2), h: Math.round(b.h[3]), dS: 0};
+}
+function isiSimulasi(Q, Wv, U, h, dS) { S0.sim = {Q: Math.round(Q), W: +(+Wv).toFixed(1), U: +(+U).toFixed(2), h: Math.round(h), dS}; renderSimulasi(); }
+function renderSimulasi() {
+  if (!S0.D) return;
+  $("simInputs").innerHTML = Object.entries(SLIDER).map(([k, [lo, hi, st, sat]]) => `
+    <div class="slider"><div class="atas"><label for="s_${k}">${t("sim_label")[k]}</label><output id="o_${k}">${fmt(S0.sim[k], st < 1 ? (st < .1 ? 2 : 1) : 0)} ${sat}</output></div>
+    <input type="range" id="s_${k}" min="${lo}" max="${hi}" step="${st}" value="${S0.sim[k]}"><div class="petunjuk">${t("sim_hint")[k]}</div></div>`).join("");
+  Object.keys(SLIDER).forEach(k => $(`s_${k}`).addEventListener("input", e => {
+    S0.sim[k] = +e.target.value; const st = SLIDER[k][2];
+    $(`o_${k}`).textContent = `${fmt(S0.sim[k], st < 1 ? (st < .1 ? 2 : 1) : 0)} ${SLIDER[k][3]}`; hitungSimulasi(); }));
+  const b = S0.D.S.budget.domain, nb = t("bulan");
+  const pres = [[nb[3], 3], [nb[7], 7], [nb[0], 0]];
+  $("presetBtns").innerHTML = pres.map(([n, i]) => `<button type="button" class="btn kecil" data-p="${i}">${n}</button>`).join("") +
+    (S0.titik && S0.titik.laut ? `<button type="button" class="btn kecil" data-p="titik">${t("sim_preset_titik")}</button>` : "");
+  $("presetBtns").querySelectorAll("button").forEach(x => x.onclick = () => {
+    if (x.dataset.p === "titik") { const d = dataTitik(); isiSimulasi(d.Q[d.m], d.Wn[d.m], d.u, d.h, 0); }
+    else { const i = +x.dataset.p; isiSimulasi(b.Q[i], b.W[i], b.U_eff[i], b.h[i], 0); } });
+  $("gaugeKiri").textContent = t("sim_ujung")[0]; $("gaugeKanan").textContent = t("sim_ujung")[1];
+  hitungSimulasi();
+}
+function hitungSimulasi() {
+  const C = S0.D.C, {Q, W: Wv, U, h, dS} = S0.sim, h1 = Math.min(10, h / 2);
+  const heat = C.ALPHA * C.G * Q / (2 * C.CP);
+  const wind = C.DELTA_WIND * C.KS_WIND * C.RHO_A * (6 / Math.PI) * Wv ** 3 / h;
+  const tide = C.EPS_TIDE * C.K_BED * C.RHO0 * (4 / (3 * Math.PI)) * U ** 3 / h;
+  const dphi = (heat - wind - tide) * 30.44 * 86400;
+  const phiFW = C.G * C.RHO0 * C.BETA_S * dS * h1 * (h - h1) / (2 * h);
+  const total = dphi + phiFW, naik = total > 0;
+  $("gaugeMark").style.left = `${Math.max(0, Math.min(100, 50 + total / 1.2))}%`;
+  $("simHasil").innerHTML = t("sim_hasil")(naik);
+  const lhu3 = U > 0 ? Math.log10(h / U ** 3) : Infinity;
+  $("simPasut").textContent = t("sim_pasut")(lhu3 < C.LOG_HU3_KRITIS);
+  const id = S0.lang === "id";
+  $("simRinci").innerHTML = `<table class="data">
+    <tr><td>${id ? "Pemanasan" : "Heating"}, αgQ/(2c<sub>p</sub>)</td><td class="num">+${fmt(heat * 1e6, 2)} ×10⁻⁶ W/m³</td></tr>
+    <tr><td>${id ? "Pengadukan angin" : "Wind mixing"}, δk<sub>s</sub>ρ<sub>a</sub>(6/π)W³/h</td><td class="num">−${fmt(wind * 1e6, 2)} ×10⁻⁶ W/m³</td></tr>
+    <tr><td>${id ? "Pengadukan pasut" : "Tidal mixing"}, εkρ(4/3π)Û³/h</td><td class="num">−${fmt(tide * 1e6, 2)} ×10⁻⁶ W/m³</td></tr>
+    <tr><td>${id ? "Perubahan φ dalam sebulan" : "Change in φ over a month"}</td><td class="num">${dphi >= 0 ? "+" : ""}${fmt(dphi, 1)} J/m³</td></tr>
+    <tr><td>${id ? `φ dari lapisan tawar ${fmt(h1, 0)} m, gΔρh₁h₂/(2h)` : `φ from a ${fmt(h1, 0)} m fresh layer, gΔρh₁h₂/(2h)`}</td><td class="num">+${fmt(phiFW, 1)} J/m³</td></tr>
+    <tr><td>log₁₀(h/Û³)</td><td class="num">${fmt(lhu3, 2)} (${id ? "kritis" : "critical"} ${fmt(C.LOG_HU3_KRITIS, 1)})</td></tr></table>
+    <p class="kecil">${id ? "Rumus budget φ dan kriteria Simpson–Hunter dari Materi 7 Oseanografi Pantai; konstanta di data/konstanta.json. Nilai negatif berarti kemampuan mengaduk melebihi yang dibutuhkan; φ tidak bisa di bawah nol." :
+      "φ budget and Simpson–Hunter criterion from Coastal Oceanography Lecture 7; constants in data/konstanta.json. A negative value means mixing capacity exceeds what is needed; φ cannot go below zero."}</p>`;
+}
+
+// ---------------------------------------------------------------- teknis (panel 3, 4, 5, 7, 8)
+const TX = {
+  id: {stasiun_cap: s => `${s.nama}, 2024, waktu UTC. Sensor ${s.sensor}, jam valid ${fmt(s.jam_valid_pct)}%, Formzahl ${fmt(s.formzahl, 2)} (${s.tipe}). Sumber IOC/VLIZ, stasiun BIG–GFZ.`,
+       spek_cap: "Spektrum energi muka laut. Garis titik menandai O1, K1, M2, S2.",
+       tabel_h: ["Komponen", "Amplitudo stasiun (m)", "Fase (°)", "Amplitudo TPXO (m)", "Selisih fase (°)"],
+       tabel_cat: km => `Fase Greenwich (UTC). TPXO diambil di titik laut terdekat, ${km} km dari stasiun.`,
+       seri: ["Pengamatan per jam", "Prediksi harmonik", "Residu", "Residu terfilter 25 jam"], yts: "Muka laut relatif (m)",
+       pred_cat: "Prediksi disalin dari proposal yang dikumpulkan 2 Desember 2026 dan tidak diubah. Kolom hasil dihitung dari data.",
+       pred_h: ["Hipotesis", "Prediksi di proposal", "Hasil dari data", "Status"], status: {"cocok": "cocok", "sebagian": "sebagian", "tidak cocok": "tidak cocok"},
+       cap: ["φ menurut kedalaman: perairan 60–100 m berlapis sepanjang tahun; perairan < 20 m hampir selalu teraduk.",
+             "Suku budget φ rata-rata domain: pemanasan hanya mengalahkan pengadukan pada masa peralihan.",
+             "Sumbangan suhu dan salinitas pada φ: sekitar separuh lapisan berasal dari air tawar."],
+       leg2: ["Pemanasan (+)", "Angin (−)", "Pasut (−)"], leg3: ["Suhu", "Salinitas"]},
+  en: {stasiun_cap: s => `${s.nama}, 2024, UTC. Sensor ${s.sensor}, valid hours ${fmt(s.jam_valid_pct)}%, Formzahl ${fmt(s.formzahl, 2)}. Source IOC/VLIZ, BIG–GFZ station.`,
+       spek_cap: "Sea-level energy spectrum. Dotted lines mark O1, K1, M2, S2.",
+       tabel_h: ["Constituent", "Station amplitude (m)", "Phase (°)", "TPXO amplitude (m)", "Phase difference (°)"],
+       tabel_cat: km => `Greenwich phase (UTC). TPXO taken at the nearest sea point, ${km} km from the station.`,
+       seri: ["Hourly observation", "Harmonic prediction", "Residual", "25-hour filtered residual"], yts: "Relative sea level (m)",
+       pred_cat: "Predictions are copied from the proposal submitted on 2 December 2026 and were not changed. The result column is computed from data.",
+       pred_h: ["Hypothesis", "Prediction in proposal", "Result from data", "Status"], status: {"cocok": "match", "sebagian": "partial", "tidak cocok": "no match"},
+       cap: ["φ by depth: 60–100 m water is layered all year; < 20 m water is almost always mixed.",
+             "φ budget terms, domain mean: heating beats mixing only in the transition months.",
+             "Temperature and salinity contributions to φ: about half of the layering comes from fresh water."],
+       leg2: ["Heating (+)", "Wind (−)", "Tide (−)"], leg3: ["Temperature", "Salinity"]}};
+function renderTeknis() {
+  if (S0.teknisDigambar || !S0.D) return; S0.teknisDigambar = true;
+  const {R, S, ST, P, D} = S0.D, x = TX[S0.lang], id = S0.lang === "id", BLN = t("bln");
+  const ix = s => T.id.bln.indexOf(s), nb = s => BLN[ix(s)];
+  $("panelList").innerHTML = `<table class="data"><tr><th>#</th><th>${id ? "Panel wajib" : "Required panel"}</th><th>${id ? "Letak" : "Location"}</th></tr>` +
+    t("panel_list").map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("") + "</table>";
+  // stasiun
+  const sel = $("stasiunSel"); sel.innerHTML = ""; ST.forEach((s, i) => sel.add(new Option(s.nama, i)));
+  const KONST = {O1: .9295, K1: 1.0027, M2: 1.9323, S2: 2.0};
+  const gambarStasiun = () => {
     const s = ST[+sel.value];
-    document.getElementById("tsCaption").innerHTML = `<b>Gambar 3.</b> ${s.nama}, 2024, waktu UTC. Sensor ${s.sensor}, jam valid ` +
-      `${fmt(s.jam_valid_pct)}%, Formzahl ${fmt(s.formzahl, 2)} (${s.tipe}). Geser bilah di bawah grafik untuk memperbesar periode.`;
+    $("tsCap").textContent = x.stasiun_cap(s); $("spekCap").textContent = x.spek_cap;
     Plotly.react("tsPlot", [
-      {x: s.waktu, y: s.obs, name: "Pengamatan per jam", line: {width: 1, color: WARNA.deep}},
-      {x: s.waktu, y: s.pred, name: "Prediksi harmonik", line: {width: 1, color: WARNA.ochre}, visible: "legendonly"},
-      {x: s.waktu, y: s.resid, name: "Residu", line: {width: 0.8, color: WARNA.grey}},
-      {x: s.waktu, y: s.resid_lowpass, name: "Residu terfilter 25 jam", line: {width: 2, color: WARNA.mark}}
-    ], LAY({yaxis: {title: "Muka laut relatif (m)", gridcolor: GRID}, xaxis: {rangeslider: {visible: true}, gridcolor: GRID}}), PLOT);
-    Plotly.react("spekPlot", [{x: s.spektrum.cpd, y: s.spektrum.psd, line: {color: WARNA.deep}}],
-      LAY({xaxis: {type: "log", title: "Frekuensi (siklus per hari)", gridcolor: GRID}, yaxis: {type: "log", title: "PSD (m²/cpd)", gridcolor: GRID},
-        showlegend: false, shapes: Object.values(KONST).map(f => ({type: "line", x0: f, x1: f, yref: "paper", y0: 0, y1: 1, line: {dash: "dot", width: 1, color: WARNA.grey}})),
-        annotations: Object.entries(KONST).map(([n, f], i) => ({x: Math.log10(f), y: 1 - 0.07 * i, yref: "paper", text: n, showarrow: false, font: {size: 10}}))}), PLOT);
+      {x: s.waktu, y: s.obs, name: x.seri[0], line: {width: 1, color: W.deep}},
+      {x: s.waktu, y: s.pred, name: x.seri[1], line: {width: 1, color: W.ochre}, visible: "legendonly"},
+      {x: s.waktu, y: s.resid, name: x.seri[2], line: {width: .8, color: W.grey}},
+      {x: s.waktu, y: s.resid_lowpass, name: x.seri[3], line: {width: 2, color: W.mark}}],
+      LAY({legend: {orientation: "h", y: 1.12}, margin: {l: 56, r: 12, t: 40, b: 30}, yaxis: {title: x.yts, gridcolor: GRID}, xaxis: {rangeslider: {visible: true, thickness: .08}, gridcolor: GRID}}), PLOT);
+    Plotly.react("spekPlot", [{x: s.spektrum.cpd, y: s.spektrum.psd, line: {color: W.deep}}],
+      LAY({xaxis: {type: "log", title: id ? "Frekuensi (siklus per hari)" : "Frequency (cycles per day)", gridcolor: GRID},
+        yaxis: {type: "log", title: "PSD (m²/cpd)", gridcolor: GRID}, showlegend: false,
+        shapes: Object.values(KONST).map(f => ({type: "line", x0: f, x1: f, yref: "paper", y0: 0, y1: 1, line: {dash: "dot", width: 1, color: W.grey}})),
+        annotations: Object.entries(KONST).map(([n, f], i) => ({x: Math.log10(f), y: 1 - .07 * i, yref: "paper", text: n, showarrow: false, font: {size: 10}}))}), PLOT);
     const v = Object.fromEntries(s.validasi.map(r => [r.konstituen, r]));
-    let h = `<table class="data"><tr><th>Komponen</th><th>Amplitudo stasiun (m)</th><th>Fase (°)</th><th>Amplitudo TPXO (m)</th><th>Selisih fase (°)</th></tr>`;
-    s.harmonik.filter(r => ["M2","S2","K1","O1","N2","K2","P1","Q1"].includes(r.konstituen)).forEach(r => {
-      const x = v[r.konstituen];
-      h += `<tr><td>${r.konstituen}</td><td class="num">${fmt(r.amplitudo_m, 3)} ± ${fmt(r.amp_ci95, 3)}</td><td class="num">${fmt(r.fase_deg_utc, 0)}</td>
-        <td class="num">${x ? fmt(x.amp_tpxo_m, 3) : ""}</td><td class="num">${x ? fmt(x.selisih_fase_deg, 0) : ""}</td></tr>`;
-    });
-    document.getElementById("harmTabel").innerHTML = h + `</table><p class="hasil-label">Fase Greenwich (UTC). TPXO diambil di titik laut terdekat, ${fmt(s.validasi[0].jarak_km, 1)} km dari stasiun.</p>`;
-  }
-  sel.addEventListener("input", draw); draw();
-}
-
-// ---------------------------------------------------------------- prediksi vs hasil
-function prediksi(P, R, S) {
-  const kar = S.wilayah_sss_phiS, ek = S.ekman;
-  const imax = a => a.indexOf(Math.max(...a.filter(x => x !== null)));
+    $("harmTabel").innerHTML = `<table class="data"><tr>${x.tabel_h.map(h => `<th>${h}</th>`).join("")}</tr>` +
+      s.harmonik.filter(r => ["M2","S2","K1","O1","N2","K2","P1","Q1"].includes(r.konstituen)).map(r => { const q = v[r.konstituen];
+        return `<tr><td>${r.konstituen}</td><td class="num">${fmt(r.amplitudo_m, 3)} ± ${fmt(r.amp_ci95, 3)}</td><td class="num">${fmt(r.fase_deg_utc, 0)}</td><td class="num">${q ? fmt(q.amp_tpxo_m, 3) : ""}</td><td class="num">${q ? fmt(q.selisih_fase_deg, 0) : ""}</td></tr>`; }).join("") +
+      `</table><p class="kecil">${x.tabel_cat(fmt(s.validasi[0].jarak_km, 1))}</p>`;
+  };
+  sel.onchange = gambarStasiun; gambarStasiun();
+  // prediksi vs hasil
+  const kar = S.wilayah_sss_phiS, ek = S.ekman, imax = a => a.indexOf(Math.max(...a.filter(z => z !== null)));
   const zos = ek.zos_glorys_koli_cm.map((_, i) => (ek.zos_glorys_koli_cm[i] + ek.zos_glorys_sema_cm[i] + ek.zos_glorys_sura_cm[i]) / 3);
-  const H = {
+  const H = id ? {
     bulan_berlapis: `Puncak φ pada ${R.phi_maks_bulan} (${fmt(R.phi_maks)} J/m³) dan ${R.phi_maks2_bulan} (${fmt(R.phi_maks2)}). Pemanasan melebihi pengadukan pada ${R.bulan_panas_menang.join(", ")}.`,
     laju_phi: `Kenaikan φ di GLORYS paling cepat hanya +${fmt(R.dphi_glorys_maks)} J/m³ per bulan; budget 1-D dengan arus TPXO memberi +${fmt(R.dphi_pred_maks)}.`,
     phi_monsun: `φ rata-rata tidak pernah nol (terendah ${fmt(R.phi_min)} J/m³ pada ${R.phi_min_bulan}). Agustus: perairan 60–100 m ${fmt(R.phi_dalam_agu)} J/m³, perairan < 20 m ${fmt(R.phi_dangkal_agu)}.`,
-    pasut_vs_angin: `Pasut ${fmt(R.pasut_rata)} vs angin ${fmt(R.angin_min)}–${fmt(R.angin_maks)} (×10⁻⁶ W/m³). Angin tetap menang, tetapi saat peralihan pasut mencapai ${R.rasio_pasut_angin_peralihan}% angin.`,
-    ueff: `U_eff median ${fmt(R.ueff_median, 2)} m/s dari TPXO10-atlas-v2 (M2, S2, K1, O1), sekitar ${fmt(R.ueff_median / 0.1, 1)} kali prediksi.`,
+    pasut_vs_angin: `Pasut ${fmt(R.pasut_rata)} vs angin ${fmt(R.angin_min)}–${fmt(R.angin_maks)} (×10⁻⁶ W/m³). Angin tetap menang; saat peralihan pasut mencapai ${R.rasio_pasut_angin_peralihan}% angin.`,
+    ueff: `U_eff median ${fmt(R.ueff_median, 2)} m/s dari TPXO10-atlas-v2 (M2, S2, K1, O1), sekitar ${fmt(R.ueff_median / .1, 1)} kali prediksi.`,
     teraduk_pasut: `${R.persen_teraduk_pasut}% luas teraduk pasut (${R.persen_teraduk_25}–${R.persen_teraduk_30}% untuk batas 2,5–3,0), di selat dan pantai dangkal.`,
-    phi_wilayah: `April: barat ${fmt(R.phi_barat_apr)}, timur ${fmt(R.phi_timur_apr)} J/m³; perairan 60–100 m ${fmt(R.phi_dalam_apr)} vs < 20 m ${fmt(R.phi_dangkal_apr)} J/m³.`,
-    karimata: `φ salinitas di barat tertinggi ${fmt(Math.max(...kar.barat.phi_S))} J/m³ (${BULAN[imax(kar.barat.phi_S)]}), sesuai prediksi. Tetapi yang terbesar di timur: ${fmt(Math.max(...kar.timur.phi_S))} J/m³ (${BULAN[imax(kar.timur.phi_S)]}). Transpor Karimata GLORYS ${fmt(R.karimata_Qv, 2)} Sv; terukur −0,78 ± 0,12 Sv (Xu dkk., 2021).`,
-    formzahl: `${R.persen_diurnal}% luas memiliki Formzahl > 1,5. Amplitudo M2 minimum (amfidromik) di ${fmt(-R.amf_m2_lat, 2)}° LS, ${fmt(R.amf_m2_lon, 2)}° BT.`,
-    ekman: `Transpor terbesar ${fmt(Math.max(...ek.M_ke_selatan_m2s), 2)} m²/s ke selatan (${BULAN[imax(ek.M_ke_selatan_m2s)]}); lebih kecil karena dihitung dari angin bulanan. Muka laut GLORYS dekat stasiun tertinggi pada ${BULAN[imax(zos)]}.`
-  };
-  let h = `<table class="data"><tr><th>Hipotesis</th><th>Prediksi di proposal</th><th>Hasil dari data</th><th>Status</th></tr>`;
-  P.butir.forEach(b => {
+    phi_wilayah: `April: barat ${fmt(R.phi_barat_apr)}, timur ${fmt(R.phi_timur_apr)} J/m³; perairan 60–100 m ${fmt(R.phi_dalam_apr)} vs < 20 m ${fmt(R.phi_dangkal_apr)}.`,
+    karimata: `φ salinitas barat tertinggi ${fmt(Math.max(...kar.barat.phi_S))} J/m³ (${BLN[imax(kar.barat.phi_S)]}); terbesar justru di timur, ${fmt(Math.max(...kar.timur.phi_S))} J/m³ (${BLN[imax(kar.timur.phi_S)]}). Transpor Karimata GLORYS ${fmt(R.karimata_Qv, 2)} Sv; terukur −0,78 ± 0,12 Sv (Xu dkk., 2021).`,
+    formzahl: `${R.persen_diurnal}% luas memiliki Formzahl > 1,5. Amfidromik M2 di ${fmt(-R.amf_m2_lat, 2)}° LS, ${fmt(R.amf_m2_lon, 2)}° BT.`,
+    ekman: `Transpor terbesar ${fmt(Math.max(...ek.M_ke_selatan_m2s), 2)} m²/s ke selatan (${BLN[imax(ek.M_ke_selatan_m2s)]}; dari angin bulanan). Muka laut GLORYS dekat stasiun tertinggi pada ${BLN[imax(zos)]}.`
+  } : {
+    bulan_berlapis: `φ peaks in ${nb(R.phi_maks_bulan)} (${fmt(R.phi_maks)} J/m³) and ${nb(R.phi_maks2_bulan)} (${fmt(R.phi_maks2)}). Heating exceeds mixing in ${R.bulan_panas_menang.map(nb).join(", ")}.`,
+    laju_phi: `φ in GLORYS rises at most +${fmt(R.dphi_glorys_maks)} J/m³ per month; the 1-D budget with TPXO currents gives +${fmt(R.dphi_pred_maks)}.`,
+    phi_monsun: `Mean φ is never zero (lowest ${fmt(R.phi_min)} J/m³ in ${nb(R.phi_min_bulan)}). August: 60–100 m water ${fmt(R.phi_dalam_agu)} J/m³, < 20 m water ${fmt(R.phi_dangkal_agu)}.`,
+    pasut_vs_angin: `Tide ${fmt(R.pasut_rata)} vs wind ${fmt(R.angin_min)}–${fmt(R.angin_maks)} (×10⁻⁶ W/m³). Wind still dominates; in transition months tidal mixing reaches ${R.rasio_pasut_angin_peralihan}% of wind.`,
+    ueff: `Median U_eff ${fmt(R.ueff_median, 2)} m/s from TPXO10-atlas-v2 (M2, S2, K1, O1), about ${fmt(R.ueff_median / .1, 1)} times the prediction.`,
+    teraduk_pasut: `${R.persen_teraduk_pasut}% of the area is tidally mixed (${R.persen_teraduk_25}–${R.persen_teraduk_30}% for thresholds 2.5–3.0), in straits and shallow coasts.`,
+    phi_wilayah: `April: west ${fmt(R.phi_barat_apr)}, east ${fmt(R.phi_timur_apr)} J/m³; 60–100 m water ${fmt(R.phi_dalam_apr)} vs < 20 m ${fmt(R.phi_dangkal_apr)}.`,
+    karimata: `Western salinity φ peaks at ${fmt(Math.max(...kar.barat.phi_S))} J/m³ (${BLN[imax(kar.barat.phi_S)]}); the largest is in the east, ${fmt(Math.max(...kar.timur.phi_S))} J/m³ (${BLN[imax(kar.timur.phi_S)]}). GLORYS Karimata transport ${fmt(R.karimata_Qv, 2)} Sv; measured −0.78 ± 0.12 Sv (Xu et al., 2021).`,
+    formzahl: `${R.persen_diurnal}% of the area has Formzahl > 1.5. M2 amphidrome at ${fmt(-R.amf_m2_lat, 2)}° S, ${fmt(R.amf_m2_lon, 2)}° E.`,
+    ekman: `Largest transport ${fmt(Math.max(...ek.M_ke_selatan_m2s), 2)} m²/s southward (${BLN[imax(ek.M_ke_selatan_m2s)]}; from monthly winds). GLORYS sea level near the stations peaks in ${BLN[imax(zos)]}.`};
+  const PRED_EN = {"H2-bulan": "Layered in the March–April and October–November transitions; mixed in the monsoons",
+    "H2-laju": "φ rises ~33–41 J/m³ per month in the transitions", "monsun-nol": "In the monsoons wind wins and the column is mixed (φ near 0)",
+    "H1": "Wind is the main mixer; the tidal term is two orders smaller than wind", "U": "Tidal current speed Û ≈ 0.1 m/s",
+    "Ukrit": "Tidal fronts only in straits/coasts with Û > 0.27–0.50 m/s", "H3": "Strongest layering in the deep central–east (h ≳ 40 m); shallow coasts mixed",
+    "H4": "Karimata fresh water adds salinity layering in the west in the west monsoon (order ~28 J/m³)",
+    "cotidal": "K1 > M2 (Formzahl > 1.5) over most of the Java Sea; weak rotation (R ≈ 1,500 km)",
+    "ekman": "East wind (July) → ~3.1 m²/s southward transport, raising sea level on the north Java coast"};
+  $("prediksiCatatan").textContent = x.pred_cat;
+  $("prediksiTabel").innerHTML = `<table class="data"><tr>${x.pred_h.map(h => `<th>${h}</th>`).join("")}</tr>` + P.butir.map(b => {
     const cls = b.status.startsWith("tidak") ? "tidak" : b.status;
-    h += `<tr><td>${b.hipotesis}</td><td>${b.prediksi}</td><td>${H[b.hasil] || "–"}</td><td><span class="status ${cls}">${b.status}</span></td></tr>`;
-  });
-  document.getElementById("prediksiTabel").innerHTML = h + "</table>";
-}
-
-// ---------------------------------------------------------------- uji klaim
-function klaim(R, S) {
-  document.getElementById("putusan").innerHTML = `Klaim <b>benar sebagian</b>. Laut Jawa teraduk penuh hanya di perairan dangkal
-    (&lt; 20 m: φ ${fmt(R.phi_dangkal_agu)}–${fmt(R.phi_dangkal_apr)} J/m³). Perairan 60–100 m berlapis sepanjang tahun
-    (${fmt(R.phi_dalam_agu)}–${fmt(R.phi_dalam_apr)} J/m³), paling kuat pada ${panjang(R.phi_maks_bulan)} dan ${panjang(R.phi_maks2_bulan)}.`;
-  const x = S.bulan, warnaH = [WARNA.shoal, "#3d86a0", WARNA.deep, WARNA.mark];
-  Plotly.newPlot("bukti1", Object.entries(S.phi_kedalaman).map(([k, y], i) => ({x, y, name: k, mode: "lines+markers",
-    line: {color: warnaH[i], width: 2}, marker: {size: 5}})), LAY({yaxis: {title: "φ (J/m³)", gridcolor: GRID}}), PLOT);
+    const hip = id ? b.hipotesis : b.hipotesis.replace("Hipotesis", "Hypothesis");
+    return `<tr><td>${hip}</td><td>${id ? b.prediksi : PRED_EN[b.id]}</td><td>${H[b.hasil]}</td><td><span class="status ${cls}">${x.status[b.status]}</span></td></tr>`; }).join("") + "</table>";
+  // uji klaim
+  $("putusan").innerHTML = id ? `Klaim <b>benar sebagian</b>. Laut Jawa teraduk penuh hanya di perairan dangkal (&lt; 20 m: φ ${fmt(R.phi_dangkal_agu)}–${fmt(R.phi_dangkal_apr)} J/m³). Perairan 60–100 m berlapis sepanjang tahun (${fmt(R.phi_dalam_agu)}–${fmt(R.phi_dalam_apr)} J/m³), paling kuat pada ${t("bulanDari")(R.phi_maks_bulan)} dan ${t("bulanDari")(R.phi_maks2_bulan)}.`
+    : `The claim is <b>partly true</b>. The Java Sea is fully mixed only in shallow water (&lt; 20 m: φ ${fmt(R.phi_dangkal_agu)}–${fmt(R.phi_dangkal_apr)} J/m³). Water 60–100 m deep is layered all year (${fmt(R.phi_dalam_agu)}–${fmt(R.phi_dalam_apr)} J/m³), strongest in ${t("bulanDari")(R.phi_maks_bulan)} and ${t("bulanDari")(R.phi_maks2_bulan)}.`;
+  const warnaH = [W.shoal, "#3d86a0", W.deep, W.mark];
+  Plotly.react("bukti1", Object.values(S.phi_kedalaman).map((y, i) => ({x: BLN, y, name: t("kedalaman")[i], mode: "lines+markers", line: {color: warnaH[i], width: 2}, marker: {size: 5}})),
+    LAY({yaxis: {title: "φ (J/m³)", gridcolor: GRID}}), PLOT);
   const b = S.budget.domain;
-  Plotly.newPlot("bukti2", [
-    {x, y: b.pemanasan, name: "Pemanasan (+)", type: "bar", marker: {color: WARNA.ochre}},
-    {x, y: b.angin.map(v => -v), name: "Angin (−)", type: "bar", marker: {color: WARNA.deep}},
-    {x, y: b.pasut.map(v => -v), name: "Pasut (−)", type: "bar", marker: {color: WARNA.shoal}}],
-    LAY({barmode: "relative", yaxis: {title: "10⁻⁶ W/m³", gridcolor: GRID, zerolinecolor: WARNA.ink}}), PLOT);
-  Plotly.newPlot("bukti3", [
-    {x, y: S.phi_clim.phi_T, name: "Suhu", type: "bar", marker: {color: WARNA.ochre}},
-    {x, y: S.phi_clim.phi_S, name: "Salinitas", type: "bar", marker: {color: WARNA.deep}}],
-    LAY({barmode: "stack", yaxis: {title: "φ rata-rata domain (J/m³)", gridcolor: GRID}}), PLOT);
+  Plotly.react("bukti2", [{x: BLN, y: b.pemanasan, name: x.leg2[0], type: "bar", marker: {color: W.ochre}},
+    {x: BLN, y: b.angin.map(v => -v), name: x.leg2[1], type: "bar", marker: {color: W.deep}},
+    {x: BLN, y: b.pasut.map(v => -v), name: x.leg2[2], type: "bar", marker: {color: W.shoal}}],
+    LAY({barmode: "relative", yaxis: {title: "10⁻⁶ W/m³", gridcolor: GRID, zerolinecolor: W.ink}}), PLOT);
+  Plotly.react("bukti3", [{x: BLN, y: S.phi_clim.phi_T, name: x.leg3[0], type: "bar", marker: {color: W.ochre}},
+    {x: BLN, y: S.phi_clim.phi_S, name: x.leg3[1], type: "bar", marker: {color: W.deep}}],
+    LAY({barmode: "stack", yaxis: {title: id ? "φ rata-rata domain (J/m³)" : "Domain-mean φ (J/m³)", gridcolor: GRID}}), PLOT);
+  ["cap1", "cap2", "cap3"].forEach((c, i) => $(c).textContent = x.cap[i]);
   const sf = S.sst_front, avg = a => a.reduce((p, c) => p + c, 0) / a.length;
-  document.getElementById("gagal").innerHTML = `<p><b>Lapisan tidak pernah hilang.</b> Budget 1-D memprediksi φ naik hingga +${fmt(R.dphi_pred_maks)} J/m³ per bulan saat
-    peralihan dan habis saat monsun. GLORYS hanya berubah paling cepat +${fmt(R.dphi_glorys_maks)} J/m³ per bulan dan tidak pernah nol. Lapisan dijaga oleh air
-    tawar dan aliran horizontal, dua proses yang tidak ada dalam teori satu dimensi.</p>
-    <p><b>Front pasut tidak tampak di suhu permukaan.</b> Gradien SST rata-rata di pita front ${fmt(avg(sf.grad_pita_front), 2)} °C per 100 km, di sisi teraduk
-    ${fmt(avg(sf.grad_sisi_teraduk), 2)}, di sisi berlapis ${fmt(avg(sf.grad_sisi_berlapis), 2)}. Kriteria Simpson–Hunter dikembangkan untuk laut lintang tengah yang
-    lapisannya ditentukan suhu; di Laut Jawa lapisan banyak ditentukan salinitas.</p>
-    <p style="margin:0"><b>Model tanpa pasut.</b> GLORYS12 tidak memuat forcing pasut, sehingga lapisan di dekat selat berarus kuat mungkin terlalu kuat.</p>`;
-}
-
-// ---------------------------------------------------------------- kalkulator
-function kalkulator(C, S) {
-  const id = k => document.getElementById(k), b = S.budget.domain;
-  const set = (Q, W, U, h, dS, h1) => { id("cQ").value = Q; id("cW").value = W; id("cU").value = U; id("ch").value = h;
-    id("cdS").value = dS; id("ch1").value = h1; calc(); };
-  [["April (peralihan)", 3], ["Agustus (monsun timur)", 7], ["Januari (monsun barat)", 0]].forEach(([t, i]) => {
-    const btn = document.createElement("button"); btn.type = "button"; btn.textContent = `Isi rata-rata ${t}`;
-    btn.onclick = () => set(Math.round(b.Q[i]), +b.W[i].toFixed(1), +b.U_eff[i].toFixed(2), Math.round(b.h[i]), 0, 10);
-    id("presets").appendChild(btn); });
-  function calc() {
-    const Q = +id("cQ").value, W = +id("cW").value, U = +id("cU").value, h = +id("ch").value, dS = +id("cdS").value, h1 = +id("ch1").value;
-    const heat = C.ALPHA * C.G * Q / (2 * C.CP);
-    const wind = C.DELTA_WIND * C.KS_WIND * C.RHO_A * (6 / Math.PI) * W ** 3 / h;
-    const tide = C.EPS_TIDE * C.K_BED * C.RHO0 * (4 / (3 * Math.PI)) * U ** 3 / h;
-    const bulan = (heat - wind - tide) * 30.44 * 86400;
-    const phiFW = h1 > 0 && h1 < h ? C.G * C.RHO0 * C.BETA_S * dS * h1 * (h - h1) / (2 * h) : 0;
-    const lhu3 = Math.log10(h / U ** 3);
-    id("calcOut").innerHTML = `
-      <div class="hasil-label">Perubahan φ dalam sebulan</div>
-      <div class="hasil-besar" style="color:${bulan > 0 ? WARNA.mark : WARNA.deep}">${bulan >= 0 ? "+" : ""}${fmt(bulan, 1)} J/m³</div>
-      <p style="margin:0 0 14px">${bulan > 0 ? "Pemanasan menang: kolom air cenderung <b>berlapis</b>." :
-        "Pengadukan menang: kolom air cenderung <b>teraduk</b>. Nilai negatif berarti kemampuan mengaduk melebihi yang dibutuhkan; φ tidak bisa di bawah nol."}</p>
-      <table class="data">
-        <tr><td>Pemanasan, αgQ/(2c<sub>p</sub>)</td><td class="num">+${fmt(heat * 1e6, 2)} ×10⁻⁶ W/m³</td></tr>
-        <tr><td>Pengadukan angin, δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h</td><td class="num">−${fmt(wind * 1e6, 2)} ×10⁻⁶ W/m³</td></tr>
-        <tr><td>Pengadukan pasut, εkρ(4/3π)Û³/h</td><td class="num">−${fmt(tide * 1e6, 2)} ×10⁻⁶ W/m³</td></tr>
-        <tr><td>φ dari lapisan tawar, gΔρh₁h₂/(2h)</td><td class="num">${fmt(phiFW, 1)} J/m³</td></tr>
-        <tr><td>log₁₀(h/Û³)</td><td class="num">${fmt(lhu3, 2)}: ${lhu3 < C.LOG_HU3_KRITIS ? "teraduk oleh pasut" : "pasut tidak cukup mengaduk"}</td></tr>
-      </table>`;
-  }
-  ["cQ","cW","cU","ch","cdS","ch1"].forEach(k => id(k).addEventListener("input", calc));
-  set(Math.round(b.Q[3]), +b.W[3].toFixed(1), +b.U_eff[3].toFixed(2), Math.round(b.h[3]), 1, 10);
-}
-
-// ---------------------------------------------------------------- data
-function dataset(D) {
-  let h = `<table class="data"><tr><th>Kode</th><th>Produk</th><th>Versi atau resolusi</th><th>Domain</th><th>Periode</th><th>Diunduh</th></tr>`;
-  D.forEach(d => h += `<tr><td>${d.kode}</td><td>${d.produk}</td><td>${d.versi}</td><td>${d.domain}</td><td>${d.periode}</td><td>${d.unduh}</td></tr>`);
-  document.getElementById("datasetTabel").innerHTML = h + "</table>";
+  $("gagal").innerHTML = id ? `<p><b>Di mana teori sederhana gagal.</b> Budget 1-D memprediksi φ naik hingga +${fmt(R.dphi_pred_maks)} J/m³ per bulan saat peralihan dan habis saat monsun, tetapi GLORYS hanya berubah paling cepat +${fmt(R.dphi_glorys_maks)} J/m³ per bulan dan tidak pernah nol: lapisan dijaga air tawar dan aliran horizontal yang tidak ada dalam teori satu dimensi.</p>
+    <p>Front pasut hampir tidak tampak di suhu permukaan: gradien SST rata-rata di pita front ${fmt(avg(sf.grad_pita_front), 2)} °C per 100 km, sisi teraduk ${fmt(avg(sf.grad_sisi_teraduk), 2)}, sisi berlapis ${fmt(avg(sf.grad_sisi_berlapis), 2)}. Kriteria Simpson–Hunter dikembangkan untuk laut lintang tengah yang lapisannya ditentukan suhu; di Laut Jawa lapisan banyak ditentukan salinitas.</p><p>GLORYS12 tidak memuat forcing pasut, sehingga lapisan dekat selat berarus kuat mungkin terlalu kuat.</p>`
+    : `<p><b>Where simple theory fails.</b> The 1-D budget predicts φ rising up to +${fmt(R.dphi_pred_maks)} J/m³ per month in the transitions and vanishing in the monsoons, but GLORYS changes by at most +${fmt(R.dphi_glorys_maks)} J/m³ per month and never reaches zero: layering is maintained by fresh water and horizontal flow, which one-dimensional theory ignores.</p>
+    <p>Tidal fronts are barely visible in surface temperature: mean SST gradient in the front band ${fmt(avg(sf.grad_pita_front), 2)} °C per 100 km, mixed side ${fmt(avg(sf.grad_sisi_teraduk), 2)}, layered side ${fmt(avg(sf.grad_sisi_berlapis), 2)}. The Simpson–Hunter criterion was developed for mid-latitude seas where layering is set by temperature; in the Java Sea salinity matters greatly.</p><p>GLORYS12 has no tidal forcing, so layering near strong tidal straits may be overestimated.</p>`;
+  // metode dan data
+  $("datasetTabel").innerHTML = `<table class="data"><tr>${(id ? ["Kode", "Produk", "Versi atau resolusi", "Domain", "Periode", "Diunduh"] : ["Code", "Product", "Version or resolution", "Domain", "Period", "Downloaded"]).map(h => `<th>${h}</th>`).join("")}</tr>` +
+    D.map(d => `<tr><td>${d.kode}</td><td>${d.produk}</td><td>${d.versi}</td><td>${d.domain}</td><td>${d.periode}</td><td>${d.unduh}</td></tr>`).join("") + "</table>";
+  $("metodeTeks").innerHTML = id ? `<h3>Alur pengolahan</h3><ol>
+    <li><b>φ bulanan</b> dari GLORYS12: ρ dengan TEOS-10, φ = (g/h)∫(ρ̄ − ρ)z dz, dipisah sumbangan suhu dan salinitas (<code>02_process/p3_phi.py</code>).</li>
+    <li><b>Budget φ</b>: pemanasan dari ERA5, angin dengan ⟨W³⟩ ≈ (6/π)W̄³, pasut dengan U dari TPXO, h dari GEBCO (<code>p4_budget.py</code>).</li>
+    <li><b>Cotidal</b>: TPXO10-atlas-v2, Formzahl, validasi harmonik stasiun 2024 dengan UTide (<code>p1a</code>, <code>p1b</code>, <code>p1_cotidal.py</code>).</li>
+    <li><b>h/U³</b>: U<sub>eff</sub> = ((3π/4)⟨|u|³⟩)<sup>1/3</sup> dari sintesis arus M2, S2, K1, O1 selama 30 hari; front = kontur 2,7; dibanding gradien SST OSTIA (<code>p2_hu3.py</code>).</li>
+    <li><b>Ekman dan muka laut</b>: M = τ/(ρ|f|) dari angin ERA5 (<code>p5_ekman_mukalaut.py</code>).</li>
+    <li><b>Karimata</b>: transpor GLORYS lewat penampang 2,92° LS (<code>p6_karimata.py</code>).</li>
+    <li><b>Kategori untuk pembaca awam</b>: φ &lt; 10 teraduk, 10–30 lapisan lemah, 30–60 berlapis, &gt; 60 J/m³ sangat berlapis (pilihan kelompok, <code>config.py</code>).</li></ol>
+    <h3>Keterbatasan</h3><ul><li>GLORYS12 tanpa forcing pasut.</li><li>⟨W³⟩ dari angin bulanan (asumsi Rayleigh); δ dan k<sub>s</sub> dari Simpson dan Sharples (2012).</li><li>Profil in situ WOD sebagian besar 1914–1979; tidak ada pengukuran oksigen modern.</li><li>Semarang memakai sensor radar karena sensor tekanan melayang; loncatan Jakarta akhir November 2024 belum dikoreksi.</li><li>Stasiun pasut sisi Kalimantan belum tersedia.</li></ul>
+    <p>Kode, data turunan, dan log dataset: repositori ini (<code>01_download</code>, <code>02_process</code>, <code>03_dashboard</code>, <code>data_derived</code>, <code>DATA.md</code>).</p>`
+    : `<h3>Processing steps</h3><ol>
+    <li><b>Monthly φ</b> from GLORYS12: ρ with TEOS-10, φ = (g/h)∫(ρ̄ − ρ)z dz, split into temperature and salinity parts (<code>02_process/p3_phi.py</code>).</li>
+    <li><b>φ budget</b>: heating from ERA5, wind with ⟨W³⟩ ≈ (6/π)W̄³, tide with U from TPXO, h from GEBCO (<code>p4_budget.py</code>).</li>
+    <li><b>Cotidal</b>: TPXO10-atlas-v2, Formzahl, harmonic validation against 2024 tide gauges with UTide (<code>p1a</code>, <code>p1b</code>, <code>p1_cotidal.py</code>).</li>
+    <li><b>h/U³</b>: U<sub>eff</sub> = ((3π/4)⟨|u|³⟩)<sup>1/3</sup> from 30-day synthesis of M2, S2, K1, O1 currents; front = 2.7 contour; compared with OSTIA SST gradients (<code>p2_hu3.py</code>).</li>
+    <li><b>Ekman and sea level</b>: M = τ/(ρ|f|) from ERA5 winds (<code>p5_ekman_mukalaut.py</code>).</li>
+    <li><b>Karimata</b>: GLORYS transport across 2.92° S (<code>p6_karimata.py</code>).</li>
+    <li><b>Categories for lay readers</b>: φ &lt; 10 mixed, 10–30 weakly layered, 30–60 layered, &gt; 60 J/m³ strongly layered (group choice, <code>config.py</code>).</li></ol>
+    <h3>Limitations</h3><ul><li>GLORYS12 has no tidal forcing.</li><li>⟨W³⟩ from monthly winds (Rayleigh assumption); δ and k<sub>s</sub> from Simpson and Sharples (2012).</li><li>WOD in-situ profiles mostly from 1914–1979; no modern oxygen measurements.</li><li>Semarang uses the radar sensor because the pressure sensor drifted; the late-November 2024 jump at Jakarta is not corrected.</li><li>Tide gauges on the Kalimantan side are not yet available.</li></ul>
+    <p>Code, derived data, and dataset log: this repository (<code>01_download</code>, <code>02_process</code>, <code>03_dashboard</code>, <code>data_derived</code>, <code>DATA.md</code>).</p>`;
 }

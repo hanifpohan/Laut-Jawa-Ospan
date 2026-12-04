@@ -30,7 +30,10 @@ ALPHA = 3e-4        # 1/C, koefisien ekspansi termal
 BETA_S = 7.6e-4     # 1/psu, koefisien kontraksi haline (nilai khas air laut)
 K_BED = 0.0025      # koefisien gesek dasar (= C_D)
 EPS_TIDE = 0.004    # efisiensi pengadukan pasut
-LOG_HU3_KRITIS = 2.7  # nilai kritis log10(h/U^3), rentang 2.5-3.0 (dikalibrasi dengan SST)
+LOG_HU3_KRITIS = 2.7
+# Batas kategori phi untuk tampilan awam (J/m3), dipilih kelompok: <10 teraduk, 10-30 lapisan lemah,
+# 30-60 berlapis, >60 sangat berlapis. Batas 10 sama dengan ambang "berlapis" di analisis (p3_phi.py).
+PHI_KELAS = [10, 30, 60]  # nilai kritis log10(h/U^3), rentang 2.5-3.0 (dikalibrasi dengan SST)
 
 # Konstanta pengadukan angin: TIDAK ada nilainya di PPT ("konstanta empiris").
 # Nilai dari Simpson & Sharples (2012), Introduction to the Physical and Biological

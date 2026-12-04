@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laut Jawa: selalu teraduk penuh? Kelompok 18 OSPAN</title>
+<title>Laut Jawa: selalu teraduk penuh?</title>
+<meta name="description" content="Dashboard Tugas Besar Oseanografi Pantai Kelompok 18: stratifikasi dan pengadukan Laut Jawa.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -12,140 +13,130 @@
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 </head>
 <body>
-<div class="layout">
-
-<aside class="rail" aria-label="Daftar isi">
-  <div class="badge">Tugas Besar Oseanografi Pantai<br>Kelompok 18, Kasus D</div>
-  <ol id="toc">
-    <li><a href="#ringkasan">Ringkasan</a></li>
-    <li><a href="#peta">Peta</a></li>
-    <li><a href="#stasiun">Stasiun pasut</a></li>
-    <li><a href="#prediksi">Prediksi vs hasil</a></li>
-    <li><a href="#klaim">Uji klaim</a></li>
-    <li><a href="#kalkulator">Kalkulator</a></li>
-    <li><a href="#skenario">Skenario tambahan</a></li>
-    <li><a href="#metode">Metode dan data</a></li>
-  </ol>
-  <div class="foot">Domain 106–115° BT, 3–7° LS<br>Data 2015–2024</div>
-</aside>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#beranda" data-tab="beranda"><span data-i18n="judul"></span></a>
+    <nav class="tabs" role="tablist" aria-label="Bagian dashboard">
+      <a role="tab" href="#beranda" data-tab="beranda" data-i18n="tab_beranda"></a>
+      <a role="tab" href="#peta" data-tab="peta" data-i18n="tab_peta"></a>
+      <a role="tab" href="#faq" data-tab="faq" data-i18n="tab_faq"></a>
+      <a role="tab" href="#simulasi" data-tab="simulasi" data-i18n="tab_simulasi"></a>
+      <a role="tab" href="#teknis" data-tab="teknis" data-i18n="tab_teknis"></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Bahasa / Language">
+      <button type="button" data-lang="id">ID</button><button type="button" data-lang="en">EN</button>
+    </div>
+  </div>
+</header>
 
 <main>
-<div class="hero">
-  <h1>Laut Jawa: selalu teraduk penuh?</h1>
-  <p class="jawab" id="jawab">Memuat data…</p>
-  <figure class="strip">
-    <div id="strip"></div>
-    <figcaption><b>Gambar 1.</b> Kekuatan lapisan (anomali energi potensial φ) per bulan dan kedalaman perairan, rata-rata 2015–2024 dari GLORYS12. Makin gelap makin berlapis; φ ≈ 0 berarti teraduk penuh.</figcaption>
-  </figure>
-</div>
-
-<section id="ringkasan">
-  <h2>Ringkasan untuk Dinas KP</h2>
-  <p class="deck">Jawaban atas pertanyaan nelayan: kapan dan di mana air dekat dasar paling buruk, dan apa penyebabnya.</p>
-  <div id="ringkasanTeks" class="prose"></div>
-</section>
-
-<section id="peta">
-  <h2>Peta</h2>
-  <p class="deck">Pilih lapisan dan bulan. Kotak garis putus adalah domain kasus; titik magenta adalah stasiun pasut.</p>
-  <div class="controls">
-    <label>Lapisan
-      <select id="layerSel">
-        <option value="phi">Kekuatan lapisan φ (bulanan)</option>
-        <option value="net">Laju φ menurut budget 1-D (bulanan)</option>
-        <option value="sss">Salinitas permukaan (bulanan)</option>
-        <option value="hu3">log₁₀(h/U³) dan front pasut</option>
-        <option value="ueff">Kecepatan arus pasut efektif</option>
-        <option value="m2_amp">Cotidal M2</option>
-        <option value="k1_amp">Cotidal K1</option>
-        <option value="formzahl">Tipe pasut (Formzahl)</option>
-      </select>
-    </label>
-    <label id="bulanWrap">Bulan <input type="range" id="bulanSel" min="1" max="12" value="4" aria-describedby="bulanLbl"> <b id="bulanLbl">Apr</b></label>
-    <label><input type="checkbox" id="frontChk" checked> Garis front h/U³ = <span id="kritisLbl"></span></label>
-  </div>
-  <figure>
-    <div id="map"></div>
-    <div class="maplegend"><img id="legendImg" alt="Legenda warna lapisan peta"><span id="layerSatuan"></span><span class="coord">Kursor: <b id="coordLbl">–</b></span></div>
-    <figcaption id="mapCaption"></figcaption>
-  </figure>
-</section>
-
-<section id="stasiun">
-  <h2>Stasiun pasut</h2>
-  <p class="deck">Muka laut per jam 2024 dari stasiun BIG (melalui IOC), prediksi harmonik, residu, dan spektrum.</p>
-  <div class="controls"><label>Stasiun <select id="stasiunSel"></select></label></div>
-  <figure><div id="tsPlot" class="plot tall"></div><figcaption id="tsCaption"></figcaption></figure>
-  <div class="two">
-    <figure><div id="spekPlot" class="plot"></div><figcaption><b>Gambar 4.</b> Spektrum energi muka laut. Puncak diurnal (O1, K1) lebih tinggi daripada semidiurnal (M2, S2) di Jakarta dan Semarang.</figcaption></figure>
-    <div><h3>Konstanta harmonik dan pembanding TPXO</h3><div id="harmTabel"></div></div>
-  </div>
-</section>
-
-<section id="prediksi">
-  <h2>Prediksi vs hasil</h2>
-  <p class="deck">Prediksi disalin dari proposal yang dikumpulkan 2 Desember 2026 dan tidak diubah. Kolom hasil dihitung dari data.</p>
-  <div id="prediksiTabel"></div>
-</section>
-
-<section id="klaim">
-  <h2>Uji klaim</h2>
-  <p class="putusan" id="putusan"></p>
-  <div class="three">
-    <figure><div id="bukti1" class="plot"></div><figcaption><b>Gambar 5.</b> φ menurut kedalaman. Perairan 60–100 m berlapis sepanjang tahun; perairan &lt; 20 m hampir selalu teraduk.</figcaption></figure>
-    <figure><div id="bukti2" class="plot"></div><figcaption><b>Gambar 6.</b> Suku budget φ rata-rata domain. Pemanasan hanya mengalahkan pengadukan pada masa peralihan.</figcaption></figure>
-    <figure><div id="bukti3" class="plot"></div><figcaption><b>Gambar 7.</b> Sumbangan suhu dan salinitas pada φ. Sekitar separuh lapisan berasal dari air tawar.</figcaption></figure>
-  </div>
-  <h3>Di mana teori sederhana gagal</h3>
-  <div id="gagal" class="catatan"></div>
-</section>
-
-<section id="kalkulator">
-  <h2>Kalkulator "bagaimana jika"</h2>
-  <p class="deck">Ubah fluks panas, angin, arus pasut, atau kedalaman untuk melihat apakah kolom air akan berlapis. Rumus dari Materi 7; konstanta dibaca dari <code>data/konstanta.json</code>.</p>
-  <div class="calc">
-    <div>
-      <label>Fluks panas netto Q <span><input id="cQ" type="number" step="1"></span><span class="u">W/m²</span></label>
-      <label>Kecepatan angin W <span><input id="cW" type="number" step="0.1"></span><span class="u">m/s</span></label>
-      <label>Arus pasut Û <span><input id="cU" type="number" step="0.01"></span><span class="u">m/s</span></label>
-      <label>Kedalaman h <span><input id="ch" type="number" step="1"></span><span class="u">m</span></label>
-      <label>Lapisan tawar ΔS <span><input id="cdS" type="number" step="0.1"></span><span class="u">psu</span></label>
-      <label>Tebal lapisan tawar <span><input id="ch1" type="number" step="1"></span><span class="u">m</span></label>
-      <div class="presets" id="presets"></div>
+<!-- BERANDA (panel 1: ringkasan awam) -->
+<section class="tab" id="tab-beranda" role="tabpanel">
+  <div class="wrap">
+    <h1 data-i18n="judul"></h1>
+    <p class="jawab" id="jawab"></p>
+    <figure class="strip"><div id="strip"></div><figcaption id="stripCap"></figcaption></figure>
+    <div class="cta">
+      <a class="btn utama" href="#peta" data-tab="peta" data-i18n="cta_peta"></a>
+      <a class="btn" href="#faq" data-tab="faq" data-i18n="cta_faq"></a>
     </div>
-    <div id="calcOut"></div>
+    <h2 data-i18n="ringkasan_judul"></h2>
+    <div class="prose" id="ringkasan"></div>
   </div>
 </section>
 
-<section id="skenario">
-  <h2>Skenario tambahan</h2>
-  <div id="skenarioTeks" class="catatan">Skenario dari dosen belum diberikan. Bagian ini diisi setelah skenario diterima.</div>
+<!-- PETA (panel 2) -->
+<section class="tab" id="tab-peta" role="tabpanel" hidden>
+  <div class="petagrid">
+    <aside class="petapanel">
+      <p class="kecil" data-i18n="peta_intro"></p>
+      <fieldset class="lapisan" id="lapisanList"><legend data-i18n="pilih_lapisan"></legend></fieldset>
+      <label class="bulan" id="bulanWrap"><span data-i18n="pilih_bulan"></span>
+        <input type="range" id="bulanSel" min="1" max="12" value="4"><b id="bulanLbl"></b></label>
+      <label class="cek"><input type="checkbox" id="frontChk"> <span data-i18n="garis_front"></span></label>
+      <details class="arti" id="artiBox" open><summary data-i18n="apa_artinya"></summary><p id="artiTeks"></p><img id="legendImg" alt=""></details>
+      <button type="button" class="btn kecil" id="tourBtn" data-i18n="panduan"></button>
+    </aside>
+    <div class="petamap">
+      <div id="map"></div>
+      <div class="tour" id="tour" hidden><b id="tourJudul"></b><p id="tourTeks"></p>
+        <div><button type="button" class="btn kecil" id="tourLewati"></button><button type="button" class="btn utama kecil" id="tourLanjut"></button></div></div>
+    </div>
+    <aside class="kartu" id="kartu" aria-live="polite"></aside>
+  </div>
 </section>
 
-<section id="metode">
-  <h2>Metode dan data</h2>
-  <div id="datasetTabel"></div>
-  <h3>Alur pengolahan</h3>
-  <ol class="prose">
-    <li><b>φ bulanan</b> dari GLORYS12: ρ dengan TEOS-10, φ = (g/h)∫(ρ̄ − ρ)z dz, dipisah sumbangan suhu dan salinitas (<code>02_process/p3_phi.py</code>).</li>
-    <li><b>Budget φ</b>: pemanasan αgQ/(2c<sub>p</sub>) dari ERA5, angin δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h dengan ⟨W³⟩ ≈ (6/π)W̄³, pasut εkρ(4/3π)U³/h dengan U dari TPXO, h dari GEBCO (<code>p4_budget.py</code>).</li>
-    <li><b>Cotidal</b>: amplitudo dan fase Greenwich TPXO10-atlas-v2, Formzahl, validasi harmonik stasiun 2024 dengan UTide (<code>p1a</code>, <code>p1b</code>, <code>p1_cotidal.py</code>).</li>
-    <li><b>h/U³</b>: U<sub>eff</sub> = ((3π/4)⟨|u|³⟩)<sup>1/3</sup> dari sintesis arus M2, S2, K1, O1 selama 30 hari; front = kontur 2,7; dibanding gradien SST OSTIA (<code>p2_hu3.py</code>).</li>
-    <li><b>Ekman dan muka laut</b>: M = τ/(ρ|f|) dari angin ERA5, dibanding muka laut GLORYS dan stasiun (<code>p5_ekman_mukalaut.py</code>).</li>
-    <li><b>Karimata</b>: transpor volume dan air tawar GLORYS lewat penampang 2,92° LS, dibanding pengukuran Xu dkk. (2021) (<code>p6_karimata.py</code>).</li>
-  </ol>
-  <h3>Keterbatasan</h3>
-  <ul class="prose">
-    <li>GLORYS12 tidak memuat forcing pasut, sehingga stratifikasi model bisa lebih kuat dari kenyataan di dekat selat berarus pasut kuat.</li>
-    <li>⟨W³⟩ didekati dari angin bulanan dengan asumsi distribusi Rayleigh; konstanta δ dan k<sub>s</sub> dari Simpson dan Sharples (2012).</li>
-    <li>Profil in situ (WOD) di Laut Jawa sebagian besar dari 1914–1979; tidak ada pengukuran suhu, salinitas, dan oksigen modern yang sezaman dengan periode analisis.</li>
-    <li>Stasiun Semarang: sensor tekanan melayang sekitar 0,9 m pada Agustus–November 2024, sehingga dipakai sensor radar. Stasiun Jakarta: loncatan residu sekitar 26 cm pada akhir November 2024 belum dikoreksi.</li>
-  </ul>
-  <p class="prose">Kode, data turunan, dan log dataset lengkap ada di repositori ini: folder <code>01_download</code>, <code>02_process</code>, <code>03_dashboard</code>, <code>data_derived</code>, dan berkas <code>DATA.md</code>.</p>
-  <footer>Kelompok 18: Hanifian Dhabith Alifathaya, Adhitama Ramadya Kamal, Muhammad Syahwal Nasstia, Partogi Yosafat Hamonangan, Hanif Alghiffari Pohan. Program Studi Oseanografi, Institut Teknologi Bandung.</footer>
+<!-- FAQ -->
+<section class="tab" id="tab-faq" role="tabpanel" hidden>
+  <div class="wrap">
+    <h1 data-i18n="tab_faq"></h1>
+    <p class="jawab kecil2" data-i18n="faq_intro"></p>
+    <div id="faqList" class="faq"></div>
+    <h2 data-i18n="glosarium_judul"></h2>
+    <dl id="glosarium" class="glosarium"></dl>
+  </div>
+</section>
+
+<!-- SIMULASI (panel 6) -->
+<section class="tab" id="tab-simulasi" role="tabpanel" hidden>
+  <div class="wrap">
+    <h1 data-i18n="tab_simulasi"></h1>
+    <p class="jawab kecil2" data-i18n="sim_intro"></p>
+    <div class="simgrid">
+      <div id="simInputs"></div>
+      <div>
+        <div class="gauge"><div class="gauge-bar"><div id="gaugeMark"></div></div><div class="gauge-ujung"><span id="gaugeKiri"></span><span id="gaugeKanan"></span></div></div>
+        <p class="simhasil" id="simHasil"></p>
+        <p id="simPasut"></p>
+        <div class="presets"><span class="kecil" data-i18n="sim_preset"></span> <span id="presetBtns"></span></div>
+        <details class="rinci"><summary data-i18n="sim_rinci"></summary><div id="simRinci"></div></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TEKNIS (panel 3, 4, 5, 7, 8) -->
+<section class="tab" id="tab-teknis" role="tabpanel" hidden>
+  <div class="wrap lebar">
+    <h1 data-i18n="tab_teknis"></h1>
+    <p class="jawab kecil2" data-i18n="teknis_intro"></p>
+    <h3 data-i18n="panel_peta"></h3>
+    <div id="panelList"></div>
+
+    <h2 id="t-stasiun" data-i18n="sub_stasiun"></h2>
+    <label class="pilih"><span data-i18n="label_stasiun">Stasiun</span> <select id="stasiunSel"></select></label>
+    <figure><div id="tsPlot" class="plot tinggi"></div><figcaption id="tsCap"></figcaption></figure>
+    <div class="dua">
+      <figure><div id="spekPlot" class="plot"></div><figcaption id="spekCap"></figcaption></figure>
+      <div id="harmTabel"></div>
+    </div>
+
+    <h2 id="t-prediksi" data-i18n="sub_prediksi"></h2>
+    <p class="kecil" id="prediksiCatatan"></p>
+    <div id="prediksiTabel"></div>
+
+    <h2 id="t-klaim" data-i18n="sub_klaim"></h2>
+    <p class="putusan" id="putusan"></p>
+    <div class="tiga">
+      <figure><div id="bukti1" class="plot"></div><figcaption id="cap1"></figcaption></figure>
+      <figure><div id="bukti2" class="plot"></div><figcaption id="cap2"></figcaption></figure>
+      <figure><div id="bukti3" class="plot"></div><figcaption id="cap3"></figcaption></figure>
+    </div>
+    <div class="catatan" id="gagal"></div>
+
+    <h2 id="t-skenario" data-i18n="sub_skenario"></h2>
+    <div class="catatan" id="skenario" data-i18n="skenario_kosong"></div>
+
+    <h2 id="t-metode" data-i18n="sub_metode"></h2>
+    <div id="datasetTabel"></div>
+    <div id="metodeTeks" class="prose"></div>
+    <h3 data-i18n="pembagian"></h3>
+    <p data-i18n="pembagian_kosong"></p>
+  </div>
 </section>
 </main>
-</div>
+<footer><div class="wrap lebar" data-i18n="footer"></div></footer>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

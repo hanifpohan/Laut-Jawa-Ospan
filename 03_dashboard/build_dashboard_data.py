@@ -92,7 +92,7 @@ cmeta = {}
 
 # ---------------------------------------------------------------- konstanta (kalkulator)
 simpan("konstanta.json", {k: getattr(C, k) for k in
-       ["G", "RHO0", "RHO_A", "CP", "ALPHA", "BETA_S", "K_BED", "EPS_TIDE", "LOG_HU3_KRITIS", "DELTA_WIND", "KS_WIND", "OMEGA", "CD_AIR"]})
+       ["G", "RHO0", "RHO_A", "CP", "ALPHA", "BETA_S", "K_BED", "EPS_TIDE", "LOG_HU3_KRITIS", "DELTA_WIND", "KS_WIND", "OMEGA", "CD_AIR", "PHI_KELAS"]})
 
 # ---------------------------------------------------------------- phi
 phi = xr.open_dataset(DER / "phi_monthly.nc")
@@ -228,6 +228,25 @@ seri = {
     "sst_front": {c: bersih(sf[c]) for c in sf.columns if c != "bulan"},
 }
 simpan("seri.json", seri)
+
+# ---------------------------------------------------------------- data per titik (klik lokasi di peta)
+hz = bud.h  # GEBCO di grid GLORYS
+ue = bud.U_eff
+fz = cot.formzahl.coarsen(lat=2, lon=2, boundary="trim").mean().rename(lat="latitude", lon="longitude").interp(
+    latitude=phi.latitude, longitude=phi.longitude)
+phiS_c = phi.phi_S.groupby("time.month").mean()
+laut = pc.isel(month=0).notnull() & hz.notnull()
+titik = {"lat": bersih(phi.latitude.values), "lon": bersih(phi.longitude.values),
+         "laut": [[int(v) for v in row] for row in laut.values],
+         "h": [bersih(r) for r in hz.where(laut).values],
+         "ueff": [bersih(r) for r in ue.where(laut).values],
+         "formzahl": [bersih(r) for r in fz.where(laut).values],
+         "phi": [[bersih(pc.sel(month=m).where(laut).values[i]) for m in range(1, 13)] for i in range(phi.latitude.size)],
+         "phiS": [[bersih(phiS_c.sel(month=m).where(laut).values[i]) for m in range(1, 13)] for i in range(phi.latitude.size)],
+         "sss": [[bersih(sss.sel(month=m).where(laut).values[i]) for m in range(1, 13)] for i in range(phi.latitude.size)],
+         "Qmap": [[bersih(bud.Q.sel(month=m).where(laut).values[i]) for m in range(1, 13)] for i in range(phi.latitude.size)],
+         "Wmap": [[bersih(bud.W.sel(month=m).where(laut).values[i]) for m in range(1, 13)] for i in range(phi.latitude.size)]}
+simpan("titik.json", titik)
 
 # ---------------------------------------------------------------- ringkasan angka kunci (dipakai teks panel)
 d = budd[budd.wilayah == "domain"].set_index("month")
