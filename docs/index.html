@@ -3,128 +3,149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laut Jawa: selalu teraduk penuh? · Kelompok 18 OSPAN</title>
+<title>Laut Jawa: selalu teraduk penuh? Kelompok 18 OSPAN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <p class="kicker">Tugas Besar Oseanografi Pantai · Kelompok 18 · Kasus D, mixing regional dan pantai</p>
-    <h1>Laut Jawa: selalu teraduk penuh?</h1>
-    <p class="sub">Domain 106–115° BT, 3–7° LS · data 2015–2024 · semua angka dibaca dari <code>docs/data/</code>, dihasilkan skrip di repositori ini</p>
-  </div>
-  <nav class="wrap">
-    <a href="#p1">1 Ringkasan</a><a href="#p2">2 Peta</a><a href="#p3">3 Stasiun</a><a href="#p4">4 Prediksi vs hasil</a>
-    <a href="#p5">5 Uji klaim</a><a href="#p6">6 Kalkulator</a><a href="#p7">7 Skenario</a><a href="#p8">8 Metode & data</a>
-  </nav>
-</header>
+<div class="layout">
 
-<main class="wrap">
+<aside class="rail" aria-label="Daftar isi">
+  <div class="badge">Tugas Besar Oseanografi Pantai<br>Kelompok 18, Kasus D</div>
+  <ol id="toc">
+    <li><a href="#ringkasan">Ringkasan</a></li>
+    <li><a href="#peta">Peta</a></li>
+    <li><a href="#stasiun">Stasiun pasut</a></li>
+    <li><a href="#prediksi">Prediksi vs hasil</a></li>
+    <li><a href="#klaim">Uji klaim</a></li>
+    <li><a href="#kalkulator">Kalkulator</a></li>
+    <li><a href="#skenario">Skenario tambahan</a></li>
+    <li><a href="#metode">Metode dan data</a></li>
+  </ol>
+  <div class="foot">Domain 106–115° BT, 3–7° LS<br>Data 2015–2024</div>
+</aside>
 
-<section id="p1">
-  <h2>1 · Ringkasan untuk Dinas KP</h2>
-  <div id="ringkasan" class="lead">Memuat…</div>
+<main>
+<div class="hero">
+  <h1>Laut Jawa: selalu teraduk penuh?</h1>
+  <p class="jawab" id="jawab">Memuat data…</p>
+  <figure class="strip">
+    <div id="strip"></div>
+    <figcaption><b>Gambar 1.</b> Kekuatan lapisan (anomali energi potensial φ) per bulan dan kedalaman perairan, rata-rata 2015–2024 dari GLORYS12. Makin gelap makin berlapis; φ ≈ 0 berarti teraduk penuh.</figcaption>
+  </figure>
+</div>
+
+<section id="ringkasan">
+  <h2>Ringkasan untuk Dinas KP</h2>
+  <p class="deck">Jawaban atas pertanyaan nelayan: kapan dan di mana air dekat dasar paling buruk, dan apa penyebabnya.</p>
+  <div id="ringkasanTeks" class="prose"></div>
 </section>
 
-<section id="p2">
-  <h2>2 · Peta interaktif</h2>
+<section id="peta">
+  <h2>Peta</h2>
+  <p class="deck">Pilih lapisan dan bulan. Kotak garis putus adalah domain kasus; titik magenta adalah stasiun pasut.</p>
   <div class="controls">
     <label>Lapisan
       <select id="layerSel">
-        <option value="phi">φ, anomali energi potensial (bulanan)</option>
-        <option value="net">Laju φ prediksi 1-D (bulanan)</option>
+        <option value="phi">Kekuatan lapisan φ (bulanan)</option>
+        <option value="net">Laju φ menurut budget 1-D (bulanan)</option>
         <option value="sss">Salinitas permukaan (bulanan)</option>
-        <option value="hu3">log₁₀(h/U³) + front pasut</option>
-        <option value="ueff">Kecepatan pasut efektif</option>
+        <option value="hu3">log₁₀(h/U³) dan front pasut</option>
+        <option value="ueff">Kecepatan arus pasut efektif</option>
         <option value="m2_amp">Cotidal M2</option>
         <option value="k1_amp">Cotidal K1</option>
-        <option value="formzahl">Formzahl (tipe pasut)</option>
+        <option value="formzahl">Tipe pasut (Formzahl)</option>
       </select>
     </label>
-    <label id="bulanWrap">Bulan <input type="range" id="bulanSel" min="1" max="12" value="4"> <b id="bulanLbl">Apr</b></label>
+    <label id="bulanWrap">Bulan <input type="range" id="bulanSel" min="1" max="12" value="4" aria-describedby="bulanLbl"> <b id="bulanLbl">Apr</b></label>
     <label><input type="checkbox" id="frontChk" checked> Garis front h/U³ = <span id="kritisLbl"></span></label>
   </div>
-  <div id="map"></div>
-  <div class="maplegend"><span id="layerJudul"></span> <img id="legendImg" alt="legenda warna"> <span id="layerSatuan"></span>
-    <span class="coord">Kursor: <b id="coordLbl">–</b></span></div>
-  <p class="note">Kotak garis putus = domain kasus. Titik merah = stasiun pasut (klik untuk detail). Grid lintang–bujur tiap 1°.</p>
+  <figure>
+    <div id="map"></div>
+    <div class="maplegend"><img id="legendImg" alt="Legenda warna lapisan peta"><span id="layerSatuan"></span><span class="coord">Kursor: <b id="coordLbl">–</b></span></div>
+    <figcaption id="mapCaption"></figcaption>
+  </figure>
 </section>
 
-<section id="p3">
-  <h2>3 · Stasiun dan deret waktu</h2>
-  <div class="controls"><label>Stasiun <select id="stasiunSel"></select></label> <span id="stasiunInfo" class="note"></span></div>
-  <div id="tsPlot" class="plot tall"></div>
-  <div class="grid2">
-    <div id="spekPlot" class="plot"></div>
-    <div><h3>Konstanta harmonik dan validasi TPXO</h3><div id="harmTabel"></div></div>
+<section id="stasiun">
+  <h2>Stasiun pasut</h2>
+  <p class="deck">Muka laut per jam 2024 dari stasiun BIG (melalui IOC), prediksi harmonik, residu, dan spektrum.</p>
+  <div class="controls"><label>Stasiun <select id="stasiunSel"></select></label></div>
+  <figure><div id="tsPlot" class="plot tall"></div><figcaption id="tsCaption"></figcaption></figure>
+  <div class="two">
+    <figure><div id="spekPlot" class="plot"></div><figcaption><b>Gambar 4.</b> Spektrum energi muka laut. Puncak diurnal (O1, K1) lebih tinggi daripada semidiurnal (M2, S2) di Jakarta dan Semarang.</figcaption></figure>
+    <div><h3>Konstanta harmonik dan pembanding TPXO</h3><div id="harmTabel"></div></div>
   </div>
 </section>
 
-<section id="p4">
-  <h2>4 · Prediksi (proposal) vs hasil</h2>
-  <p class="note">Prediksi disalin dari proposal yang dikunci pada 2 Desember 2026. Hasil diisi otomatis dari data.</p>
+<section id="prediksi">
+  <h2>Prediksi vs hasil</h2>
+  <p class="deck">Prediksi disalin dari proposal yang dikumpulkan 2 Desember 2026 dan tidak diubah. Kolom hasil dihitung dari data.</p>
   <div id="prediksiTabel"></div>
 </section>
 
-<section id="p5">
-  <h2>5 · Uji klaim</h2>
-  <div id="putusan" class="verdict"></div>
-  <div class="grid3">
-    <div><h3>Bukti 1 · Perairan dalam berlapis, perairan dangkal teraduk</h3><div id="bukti1" class="plot"></div></div>
-    <div><h3>Bukti 2 · Pemanasan hanya menang saat peralihan</h3><div id="bukti2" class="plot"></div></div>
-    <div><h3>Bukti 3 · Separuh lapisan berasal dari salinitas</h3><div id="bukti3" class="plot"></div></div>
+<section id="klaim">
+  <h2>Uji klaim</h2>
+  <p class="putusan" id="putusan"></p>
+  <div class="three">
+    <figure><div id="bukti1" class="plot"></div><figcaption><b>Gambar 5.</b> φ menurut kedalaman. Perairan 60–100 m berlapis sepanjang tahun; perairan &lt; 20 m hampir selalu teraduk.</figcaption></figure>
+    <figure><div id="bukti2" class="plot"></div><figcaption><b>Gambar 6.</b> Suku budget φ rata-rata domain. Pemanasan hanya mengalahkan pengadukan pada masa peralihan.</figcaption></figure>
+    <figure><div id="bukti3" class="plot"></div><figcaption><b>Gambar 7.</b> Sumbangan suhu dan salinitas pada φ. Sekitar separuh lapisan berasal dari air tawar.</figcaption></figure>
   </div>
-  <div id="gagal" class="note box"></div>
+  <h3>Di mana teori sederhana gagal</h3>
+  <div id="gagal" class="catatan"></div>
 </section>
 
-<section id="p6">
-  <h2>6 · Kalkulator "bagaimana jika"</h2>
-  <p class="note">Rumus budget φ dan kriteria Simpson–Hunter (Materi 7). Konstanta dibaca dari <code>data/konstanta.json</code>.</p>
+<section id="kalkulator">
+  <h2>Kalkulator "bagaimana jika"</h2>
+  <p class="deck">Ubah fluks panas, angin, arus pasut, atau kedalaman untuk melihat apakah kolom air akan berlapis. Rumus dari Materi 7; konstanta dibaca dari <code>data/konstanta.json</code>.</p>
   <div class="calc">
-    <div class="inputs">
-      <label>Fluks panas netto Q <input id="cQ" type="number" step="1"> W/m²</label>
-      <label>Kecepatan angin W <input id="cW" type="number" step="0.1"> m/s</label>
-      <label>Kecepatan pasut Û <input id="cU" type="number" step="0.01"> m/s</label>
-      <label>Kedalaman h <input id="ch" type="number" step="1"> m</label>
-      <label>Lapisan tawar ΔS <input id="cdS" type="number" step="0.1"> psu, tebal <input id="ch1" type="number" step="1"> m</label>
+    <div>
+      <label>Fluks panas netto Q <span><input id="cQ" type="number" step="1"></span><span class="u">W/m²</span></label>
+      <label>Kecepatan angin W <span><input id="cW" type="number" step="0.1"></span><span class="u">m/s</span></label>
+      <label>Arus pasut Û <span><input id="cU" type="number" step="0.01"></span><span class="u">m/s</span></label>
+      <label>Kedalaman h <span><input id="ch" type="number" step="1"></span><span class="u">m</span></label>
+      <label>Lapisan tawar ΔS <span><input id="cdS" type="number" step="0.1"></span><span class="u">psu</span></label>
+      <label>Tebal lapisan tawar <span><input id="ch1" type="number" step="1"></span><span class="u">m</span></label>
       <div class="presets" id="presets"></div>
     </div>
-    <div class="outputs" id="calcOut"></div>
+    <div id="calcOut"></div>
   </div>
 </section>
 
-<section id="p7">
-  <h2>7 · Skenario tambahan (H8)</h2>
-  <div id="skenario" class="note box">Skenario dari dosen belum diberikan. Bagian ini diisi setelah skenario diterima.</div>
+<section id="skenario">
+  <h2>Skenario tambahan</h2>
+  <div id="skenarioTeks" class="catatan">Skenario dari dosen belum diberikan. Bagian ini diisi setelah skenario diterima.</div>
 </section>
 
-<section id="p8">
-  <h2>8 · Metode dan data</h2>
+<section id="metode">
+  <h2>Metode dan data</h2>
   <div id="datasetTabel"></div>
   <h3>Alur pengolahan</h3>
-  <ol class="method">
-    <li><b>φ bulanan</b> dari GLORYS12: ρ dengan TEOS-10, φ = (g/h)∫(ρ̄ − ρ)z dz; dipisah kontribusi suhu & salinitas (<code>02_process/p3_phi.py</code>).</li>
-    <li><b>Budget φ</b>: pemanasan αgQ/(2c<sub>p</sub>) dari ERA5, angin δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h dengan ⟨W³⟩ ≈ (6/π)W̄³, pasut εkρ(4/3π)U³/h dengan U dari TPXO; h dari GEBCO (<code>p4_budget.py</code>).</li>
-    <li><b>Cotidal</b>: amplitudo & fase Greenwich TPXO10-atlas-v2, Formzahl, validasi harmonik stasiun 2024 dengan UTide (<code>p1a</code>, <code>p1b</code>, <code>p1_cotidal.py</code>).</li>
-    <li><b>h/U³</b>: U<sub>eff</sub> = ((3π/4)⟨|u|³⟩)<sup>1/3</sup> dari sintesis arus M2+S2+K1+O1 selama 30 hari; front = kontur 2,7; dibanding gradien SST OSTIA (<code>p2_hu3.py</code>).</li>
-    <li><b>Ekman & muka laut</b>: M = τ/(ρ|f|) dari angin ERA5, dibanding muka laut GLORYS dan stasiun (<code>p5_ekman_mukalaut.py</code>).</li>
-    <li><b>Karimata</b>: transpor volume & air tawar GLORYS lewat penampang 2,92° LS dibanding Xu dkk. (2021) (<code>p6_karimata.py</code>).</li>
+  <ol class="prose">
+    <li><b>φ bulanan</b> dari GLORYS12: ρ dengan TEOS-10, φ = (g/h)∫(ρ̄ − ρ)z dz, dipisah sumbangan suhu dan salinitas (<code>02_process/p3_phi.py</code>).</li>
+    <li><b>Budget φ</b>: pemanasan αgQ/(2c<sub>p</sub>) dari ERA5, angin δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h dengan ⟨W³⟩ ≈ (6/π)W̄³, pasut εkρ(4/3π)U³/h dengan U dari TPXO, h dari GEBCO (<code>p4_budget.py</code>).</li>
+    <li><b>Cotidal</b>: amplitudo dan fase Greenwich TPXO10-atlas-v2, Formzahl, validasi harmonik stasiun 2024 dengan UTide (<code>p1a</code>, <code>p1b</code>, <code>p1_cotidal.py</code>).</li>
+    <li><b>h/U³</b>: U<sub>eff</sub> = ((3π/4)⟨|u|³⟩)<sup>1/3</sup> dari sintesis arus M2, S2, K1, O1 selama 30 hari; front = kontur 2,7; dibanding gradien SST OSTIA (<code>p2_hu3.py</code>).</li>
+    <li><b>Ekman dan muka laut</b>: M = τ/(ρ|f|) dari angin ERA5, dibanding muka laut GLORYS dan stasiun (<code>p5_ekman_mukalaut.py</code>).</li>
+    <li><b>Karimata</b>: transpor volume dan air tawar GLORYS lewat penampang 2,92° LS, dibanding pengukuran Xu dkk. (2021) (<code>p6_karimata.py</code>).</li>
   </ol>
   <h3>Keterbatasan</h3>
-  <ul class="method">
-    <li>GLORYS12 tidak memuat forcing pasut: stratifikasi model bisa lebih kuat dari kenyataan di dekat selat berarus pasut kuat.</li>
-    <li>⟨W³⟩ didekati dari angin bulanan dengan asumsi distribusi Rayleigh; konstanta δ dan k<sub>s</sub> dari Simpson & Sharples (2012).</li>
-    <li>Profil in situ (WOD) di Laut Jawa sebagian besar dari 1914–1979; tidak ada pengukuran T/S/O₂ modern yang sezaman dengan periode analisis.</li>
-    <li>Stasiun pasut Semarang: sensor tekanan melayang ~0,9 m Agu–Nov 2024, dipakai sensor radar.</li>
+  <ul class="prose">
+    <li>GLORYS12 tidak memuat forcing pasut, sehingga stratifikasi model bisa lebih kuat dari kenyataan di dekat selat berarus pasut kuat.</li>
+    <li>⟨W³⟩ didekati dari angin bulanan dengan asumsi distribusi Rayleigh; konstanta δ dan k<sub>s</sub> dari Simpson dan Sharples (2012).</li>
+    <li>Profil in situ (WOD) di Laut Jawa sebagian besar dari 1914–1979; tidak ada pengukuran suhu, salinitas, dan oksigen modern yang sezaman dengan periode analisis.</li>
+    <li>Stasiun Semarang: sensor tekanan melayang sekitar 0,9 m pada Agustus–November 2024, sehingga dipakai sensor radar. Stasiun Jakarta: loncatan residu sekitar 26 cm pada akhir November 2024 belum dikoreksi.</li>
   </ul>
-  <p class="note">Kode dan data turunan: repositori GitHub ini (<code>01_download</code>, <code>02_process</code>, <code>03_dashboard</code>, <code>data_derived</code>); log dataset lengkap di <code>DATA.md</code>.</p>
+  <p class="prose">Kode, data turunan, dan log dataset lengkap ada di repositori ini: folder <code>01_download</code>, <code>02_process</code>, <code>03_dashboard</code>, <code>data_derived</code>, dan berkas <code>DATA.md</code>.</p>
+  <footer>Kelompok 18: Hanifian Dhabith Alifathaya, Adhitama Ramadya Kamal, Muhammad Syahwal Nasstia, Partogi Yosafat Hamonangan, Hanif Alghiffari Pohan. Program Studi Oseanografi, Institut Teknologi Bandung.</footer>
 </section>
-
 </main>
-<footer class="wrap">Kelompok 18 · Hanifian Dhabith Alifathaya · Adhitama Ramadya Kamal · Muhammad Syahwal Nasstia · Partogi Yosafat Hamonangan · Hanif Alghiffari Pohan</footer>
+</div>
 <script src="app.js"></script>
 </body>
 </html>

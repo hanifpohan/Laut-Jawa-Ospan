@@ -86,9 +86,9 @@ simpan("konstanta.json", {k: getattr(C, k) for k in
 phi = xr.open_dataset(DER / "phi_monthly.nc")
 pc = phi.phi.groupby("time.month").mean()
 layers = {"phi": {"judul": "Anomali energi potensial φ (klimatologi 2015–2024)", "satuan": "J/m³",
-                  "vmin": 0, "vmax": 80, "cmap": "viridis", "bulan": []}}
+                  "vmin": 0, "vmax": 80, "cmap": "YlGnBu", "bulan": []}}
 for m in range(1, 13):
-    layers["phi"]["bulan"].append(peta_png(pc.sel(month=m).where(phi.h <= 100), f"phi_{m:02d}", 0, 80, "viridis"))
+    layers["phi"]["bulan"].append(peta_png(pc.sel(month=m).where(phi.h <= 100), f"phi_{m:02d}", 0, 80, "YlGnBu"))
 
 # SSS
 sss = xr.open_dataset(DER / "sss_climatology.nc").sss
