@@ -7,7 +7,7 @@ const WARNA = {deep: "#1E4E66", mark: "#B0306A", shoal: "#6FA8B8", ochre: "#B07A
 const YLGNBU = ["#ffffd9","#edf8b1","#c7e9b4","#7fcdbb","#41b6c4","#1d91c0","#225ea8","#253494","#081d58"];
 const fmt = (x, d = 1) => (x === null || x === undefined || Number.isNaN(x)) ? "–" :
   Number(x).toLocaleString("id-ID", {minimumFractionDigits: d, maximumFractionDigits: d});
-const get = p => fetch(p).then(r => { if (!r.ok) throw new Error(p); return r.json(); });
+const get = p => fetch(p, {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(p); return r.json(); });
 const PLOT = {displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"]};
 const GRID = "#dde4e6";
 const LAY = (extra = {}) => Object.assign({

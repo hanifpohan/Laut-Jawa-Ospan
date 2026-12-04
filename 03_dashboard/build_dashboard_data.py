@@ -15,6 +15,18 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import colors as mcolors
+import time
+VERSI = str(int(time.time()))  # dipasang di URL gambar supaya browser tidak memakai gambar lama
+# palet peta laut: ochre (teraduk/dangkal) - putih - biru dalam - magenta penanda
+CMAPS = {
+    "YlGnBu": plt.get_cmap("YlGnBu"),
+    "GnBu": plt.get_cmap("GnBu"),
+    "laju": mcolors.LinearSegmentedColormap.from_list("laju", ["#1E4E66", "#9CC3CF", "#F7F7F2", "#E7B3C9", "#B0306A"]),
+    "hu3": mcolors.LinearSegmentedColormap.from_list("hu3", ["#B07A1F", "#E9D3A8", "#F7F7F2", "#9CC3CF", "#1E4E66"]),
+    "arus": mcolors.LinearSegmentedColormap.from_list("arus", ["#F7F7F2", "#E7B3C9", "#B0306A", "#5E1338"]),
+    "fz": mcolors.ListedColormap(["#B0306A", "#E7B3C9", "#9CC3CF", "#1E4E66"]),
+}
+NORMS = {"fz": mcolors.BoundaryNorm([0, 0.25, 1.5, 3, 8], 4)}
 from scipy import signal
 import utide
 import config as C
@@ -39,13 +51,13 @@ def peta_png(da, nama, vmin, vmax, cmap, lat="latitude", lon="longitude", log=Fa
     """simpan field 2D sebagai PNG transparan + batas geografis untuk Leaflet imageOverlay"""
     da = da.sortby(lat, ascending=False)
     arr = da.values.astype(float)
-    norm = mcolors.Normalize(vmin=vmin, vmax=vmax)
-    rgba = plt.get_cmap(cmap)(norm(np.clip(arr, vmin, vmax)))
+    norm = NORMS.get(cmap, mcolors.Normalize(vmin=vmin, vmax=vmax))
+    rgba = CMAPS[cmap](norm(np.clip(arr, vmin, vmax)))
     rgba[~np.isfinite(arr)] = (0, 0, 0, 0)
     plt.imsave(MAPS / f"{nama}.png", rgba)
     la = da[lat].values; lo = da[lon].values
     dla = abs(la[1] - la[0]) / 2; dlo = abs(lo[1] - lo[0]) / 2
-    return {"file": f"data/maps/{nama}.png",
+    return {"file": f"data/maps/{nama}.png?v={VERSI}",
             "bounds": [[float(la.min() - dla), float(lo.min() - dlo)], [float(la.max() + dla), float(lo.max() + dlo)]]}
 
 def kontur_geojson(da, level, lat="lat", lon="lon", mask=None):
@@ -93,38 +105,42 @@ for m in range(1, 13):
 # SSS
 sss = xr.open_dataset(DER / "sss_climatology.nc").sss
 layers["sss"] = {"judul": "Salinitas permukaan GLORYS12 (klimatologi)", "satuan": "psu",
-                 "vmin": 30.5, "vmax": 34, "cmap": "cividis", "bulan": []}
+                 "vmin": 30.5, "vmax": 34, "cmap": "GnBu", "bulan": []}
 for m in range(1, 13):
-    layers["sss"]["bulan"].append(peta_png(sss.sel(month=m), f"sss_{m:02d}", 30.5, 34, "cividis"))
+    layers["sss"]["bulan"].append(peta_png(sss.sel(month=m), f"sss_{m:02d}", 30.5, 34, "GnBu"))
 
 # net budget prediksi 1-D
 bud = xr.open_dataset(DER / "budget_climatology.nc")
 layers["net"] = {"judul": "Laju φ prediksi 1-D: pemanasan − angin − pasut", "satuan": "10⁻⁶ W/m³",
-                 "vmin": -60, "vmax": 60, "cmap": "RdBu_r", "bulan": []}
+                 "vmin": -60, "vmax": 60, "cmap": "laju", "bulan": []}
 for m in range(1, 13):
-    layers["net"]["bulan"].append(peta_png(bud.net_prediksi.sel(month=m) * 1e6, f"net_{m:02d}", -60, 60, "RdBu_r"))
+    layers["net"]["bulan"].append(peta_png(bud.net_prediksi.sel(month=m) * 1e6, f"net_{m:02d}", -60, 60, "laju"))
 
 # h/U^3, cotidal, formzahl (statis)
 hu3 = xr.open_dataset(DER / "hu3_tpxo.nc")
 cot = xr.open_dataset(DER / "cotidal_tpxo.nc")
-layers["hu3"] = {"judul": "log₁₀(h/U³) dari TPXO10-atlas-v2", "satuan": "–", "vmin": 1.5, "vmax": 4.5,
-                 "cmap": "RdYlBu_r", "statis": peta_png(hu3.log_hu3, "hu3", 1.5, 4.5, "RdYlBu_r", "lat", "lon")}
+layers["hu3"] = {"judul": "log₁₀(h/U³) dari TPXO10-atlas-v2", "satuan": "–", "vmin": 1.7, "vmax": 3.7,
+                 "cmap": "hu3", "statis": peta_png(hu3.log_hu3, "hu3", 1.7, 3.7, "hu3", "lat", "lon")}
 layers["ueff"] = {"judul": "Kecepatan pasut efektif U_eff (M2+S2+K1+O1)", "satuan": "m/s", "vmin": 0, "vmax": 0.5,
-                  "cmap": "magma", "statis": peta_png(hu3.U_eff, "ueff", 0, 0.5, "magma", "lat", "lon")}
-layers["formzahl"] = {"judul": "Formzahl (K1+O1)/(M2+S2)", "satuan": "–", "vmin": 0, "vmax": 6, "cmap": "PuOr",
-                      "statis": peta_png(cot.formzahl, "formzahl", 0, 6, "PuOr", "lat", "lon")}
+                  "cmap": "arus", "statis": peta_png(hu3.U_eff, "ueff", 0, 0.5, "arus", "lat", "lon")}
+layers["formzahl"] = {"judul": "Formzahl (K1+O1)/(M2+S2)", "satuan": "", "vmin": 0, "vmax": 8, "cmap": "fz",
+                      "statis": peta_png(cot.formzahl, "formzahl", 0, 8, "fz", "lat", "lon")}
 for k in ("m2", "k1"):
     layers[f"{k}_amp"] = {"judul": f"Amplitudo {k.upper()} + garis cotidal (fase Greenwich, tiap 30°)", "satuan": "m",
                           "vmin": 0, "vmax": 0.6, "cmap": "YlGnBu",
                           "statis": peta_png(cot[f"{k}_amp"], f"{k}_amp", 0, 0.6, "YlGnBu", "lat", "lon")}
 for key, L in layers.items():
-    fig, ax = plt.subplots(figsize=(3.2, 0.42), dpi=150)
-    fig.subplots_adjust(left=0.05, right=0.95, bottom=0.45, top=0.95)
-    cb = matplotlib.colorbar.ColorbarBase(ax, cmap=plt.get_cmap(L["cmap"]), orientation="horizontal",
-                                          norm=mcolors.Normalize(L["vmin"], L["vmax"]))
-    cb.ax.tick_params(labelsize=7)
+    fig, ax = plt.subplots(figsize=(3.6, 0.46), dpi=160)
+    fig.subplots_adjust(left=0.04, right=0.96, bottom=0.5, top=0.95)
+    norm = NORMS.get(L["cmap"], mcolors.Normalize(L["vmin"], L["vmax"]))
+    cb = matplotlib.colorbar.ColorbarBase(ax, cmap=CMAPS[L["cmap"]], orientation="horizontal", norm=norm)
+    if L["cmap"] == "fz":
+        cb.set_ticks([0.125, 0.875, 2.25, 5.5])
+        cb.set_ticklabels(["semidiurnal", "campuran-semi", "campuran-diurnal", "diurnal"])
+    cb.outline.set_visible(False)
+    cb.ax.tick_params(labelsize=6.5, colors="#4A5B66", length=2)
     fig.savefig(MAPS / f"legend_{key}.png", transparent=True); plt.close(fig)
-    L["legend"] = f"data/maps/legend_{key}.png"
+    L["legend"] = f"data/maps/legend_{key}.png?v={VERSI}"
 simpan("peta_layer.json", layers)
 
 # garis front & cotidal
