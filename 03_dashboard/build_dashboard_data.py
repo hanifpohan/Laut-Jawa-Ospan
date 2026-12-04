@@ -1,0 +1,244 @@
+"""
+Ekspor semua hasil (data_derived/) ke docs/data/ untuk dashboard GitHub Pages.
+Dashboard TIDAK memuat angka yang diketik tangan: semua angka dibaca dari file yang dibuat di sini.
+
+Jalankan setelah semua skrip 02_process/:  python 03_dashboard/build_dashboard_data.py
+"""
+import json
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import numpy as np
+import pandas as pd
+import xarray as xr
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib import colors as mcolors
+from scipy import signal
+import utide
+import config as C
+
+DER = C.DERIVED
+OUT = C.ROOT / "docs" / "data"
+MAPS = OUT / "maps"
+MAPS.mkdir(parents=True, exist_ok=True)
+BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+K = C.DOMAIN_KASUS
+
+def simpan(nama, obj):
+    with open(OUT / nama, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, allow_nan=False, default=float, separators=(",", ":"))
+
+def bersih(x):
+    """ganti NaN -> None supaya JSON valid"""
+    a = np.asarray(x, dtype=float)
+    return [None if not np.isfinite(v) else round(float(v), 4) for v in a.ravel()]
+
+def peta_png(da, nama, vmin, vmax, cmap, lat="latitude", lon="longitude", log=False):
+    """simpan field 2D sebagai PNG transparan + batas geografis untuk Leaflet imageOverlay"""
+    da = da.sortby(lat, ascending=False)
+    arr = da.values.astype(float)
+    norm = mcolors.Normalize(vmin=vmin, vmax=vmax)
+    rgba = plt.get_cmap(cmap)(norm(np.clip(arr, vmin, vmax)))
+    rgba[~np.isfinite(arr)] = (0, 0, 0, 0)
+    plt.imsave(MAPS / f"{nama}.png", rgba)
+    la = da[lat].values; lo = da[lon].values
+    dla = abs(la[1] - la[0]) / 2; dlo = abs(lo[1] - lo[0]) / 2
+    return {"file": f"data/maps/{nama}.png",
+            "bounds": [[float(la.min() - dla), float(lo.min() - dlo)], [float(la.max() + dla), float(lo.max() + dlo)]]}
+
+def kontur_geojson(da, level, lat="lat", lon="lon", mask=None):
+    fig, ax = plt.subplots()
+    cs = ax.contour(da[lon].values, da[lat].values, da.values, levels=[level])
+    feats = []
+    for seg in cs.allsegs[0]:
+        if len(seg) < 4:
+            continue
+        coords = [[round(float(x), 4), round(float(y), 4)] for x, y in seg]
+        if mask is not None:
+            keep = [mask(x, y) for x, y in seg]
+            # pecah segmen di titik yang tidak lolos mask
+            part = []
+            for c, k in zip(coords, keep):
+                if k:
+                    part.append(c)
+                elif len(part) > 3:
+                    feats.append(part); part = []
+                else:
+                    part = []
+            if len(part) > 3:
+                feats.append(part)
+        else:
+            feats.append(coords)
+    plt.close(fig)
+    return {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"level": level}, "geometry": {"type": "LineString", "coordinates": f}}
+        for f in feats]}
+
+cmeta = {}
+
+# ---------------------------------------------------------------- konstanta (kalkulator)
+simpan("konstanta.json", {k: getattr(C, k) for k in
+       ["G", "RHO0", "RHO_A", "CP", "ALPHA", "BETA_S", "K_BED", "EPS_TIDE", "LOG_HU3_KRITIS", "DELTA_WIND", "KS_WIND", "OMEGA", "CD_AIR"]})
+
+# ---------------------------------------------------------------- phi
+phi = xr.open_dataset(DER / "phi_monthly.nc")
+pc = phi.phi.groupby("time.month").mean()
+layers = {"phi": {"judul": "Anomali energi potensial φ (klimatologi 2015–2024)", "satuan": "J/m³",
+                  "vmin": 0, "vmax": 80, "cmap": "viridis", "bulan": []}}
+for m in range(1, 13):
+    layers["phi"]["bulan"].append(peta_png(pc.sel(month=m).where(phi.h <= 100), f"phi_{m:02d}", 0, 80, "viridis"))
+
+# SSS
+sss = xr.open_dataset(DER / "sss_climatology.nc").sss
+layers["sss"] = {"judul": "Salinitas permukaan GLORYS12 (klimatologi)", "satuan": "psu",
+                 "vmin": 30.5, "vmax": 34, "cmap": "cividis", "bulan": []}
+for m in range(1, 13):
+    layers["sss"]["bulan"].append(peta_png(sss.sel(month=m), f"sss_{m:02d}", 30.5, 34, "cividis"))
+
+# net budget prediksi 1-D
+bud = xr.open_dataset(DER / "budget_climatology.nc")
+layers["net"] = {"judul": "Laju φ prediksi 1-D: pemanasan − angin − pasut", "satuan": "10⁻⁶ W/m³",
+                 "vmin": -60, "vmax": 60, "cmap": "RdBu_r", "bulan": []}
+for m in range(1, 13):
+    layers["net"]["bulan"].append(peta_png(bud.net_prediksi.sel(month=m) * 1e6, f"net_{m:02d}", -60, 60, "RdBu_r"))
+
+# h/U^3, cotidal, formzahl (statis)
+hu3 = xr.open_dataset(DER / "hu3_tpxo.nc")
+cot = xr.open_dataset(DER / "cotidal_tpxo.nc")
+layers["hu3"] = {"judul": "log₁₀(h/U³) dari TPXO10-atlas-v2", "satuan": "–", "vmin": 1.5, "vmax": 4.5,
+                 "cmap": "RdYlBu_r", "statis": peta_png(hu3.log_hu3, "hu3", 1.5, 4.5, "RdYlBu_r", "lat", "lon")}
+layers["ueff"] = {"judul": "Kecepatan pasut efektif U_eff (M2+S2+K1+O1)", "satuan": "m/s", "vmin": 0, "vmax": 0.5,
+                  "cmap": "magma", "statis": peta_png(hu3.U_eff, "ueff", 0, 0.5, "magma", "lat", "lon")}
+layers["formzahl"] = {"judul": "Formzahl (K1+O1)/(M2+S2)", "satuan": "–", "vmin": 0, "vmax": 6, "cmap": "PuOr",
+                      "statis": peta_png(cot.formzahl, "formzahl", 0, 6, "PuOr", "lat", "lon")}
+for k in ("m2", "k1"):
+    layers[f"{k}_amp"] = {"judul": f"Amplitudo {k.upper()} + garis cotidal (fase Greenwich, tiap 30°)", "satuan": "m",
+                          "vmin": 0, "vmax": 0.6, "cmap": "YlGnBu",
+                          "statis": peta_png(cot[f"{k}_amp"], f"{k}_amp", 0, 0.6, "YlGnBu", "lat", "lon")}
+for key, L in layers.items():
+    fig, ax = plt.subplots(figsize=(3.2, 0.42), dpi=150)
+    fig.subplots_adjust(left=0.05, right=0.95, bottom=0.45, top=0.95)
+    cb = matplotlib.colorbar.ColorbarBase(ax, cmap=plt.get_cmap(L["cmap"]), orientation="horizontal",
+                                          norm=mcolors.Normalize(L["vmin"], L["vmax"]))
+    cb.ax.tick_params(labelsize=7)
+    fig.savefig(MAPS / f"legend_{key}.png", transparent=True); plt.close(fig)
+    L["legend"] = f"data/maps/legend_{key}.png"
+simpan("peta_layer.json", layers)
+
+# garis front & cotidal
+gj = {"front_hu3": kontur_geojson(hu3.log_hu3, C.LOG_HU3_KRITIS)}
+for k in ("m2", "k1"):
+    ph = np.deg2rad(cot[f"{k}_pha"])
+    feats = []
+    for L in range(0, 360, 30):
+        s = np.sin(ph - np.deg2rad(L)); c = np.cos(ph - np.deg2rad(L))
+        cc = c.values
+        def ok(x, y, cc=cc):
+            i = int(np.argmin(abs(cot.lat.values - y))); j = int(np.argmin(abs(cot.lon.values - x)))
+            return np.isfinite(cc[i, j]) and cc[i, j] > 0
+        g = kontur_geojson(s, 0.0, mask=ok)
+        for f in g["features"]:
+            f["properties"]["fase"] = L
+        feats += g["features"]
+    gj[f"cotidal_{k}"] = {"type": "FeatureCollection", "features": feats}
+amf = pd.read_csv(DER / "cotidal_amfidromik.csv")
+gj["amfidromik"] = {"type": "FeatureCollection", "features": [
+    {"type": "Feature", "properties": {"nama": f"Amplitudo minimum {r.konstituen}", "amp_m": r.amp_min_m},
+     "geometry": {"type": "Point", "coordinates": [r.lon, r.lat]}} for r in amf.itertuples()]}
+simpan("garis.json", gj)
+
+# ---------------------------------------------------------------- stasiun
+summ = pd.read_csv(DER / "tidegauge_summary.csv")
+harm = pd.read_csv(DER / "tidegauge_harmonics.csv")
+val = pd.read_csv(DER / "cotidal_validasi.csv")
+hourly = pd.read_csv(DER / "tidegauge_hourly_2024.csv", index_col=0, parse_dates=True)
+stas = []
+for r in summ.itertuples():
+    y = hourly[r.stasiun]
+    t = y.dropna()
+    coef = utide.solve(t.index, t.values, lat=r.lat, method="ols", verbose=False, trend=False)
+    pred = pd.Series(utide.reconstruct(y.index, coef, verbose=False).h, index=y.index)
+    resid = y - pred
+    yi = y.interpolate(limit=6).dropna()
+    f, p = signal.welch(yi.values, fs=24.0, nperseg=24 * 60)
+    lp = resid.rolling(25, center=True, min_periods=20).mean()
+    stas.append(dict(nama=r.stasiun, kode=r.kode, lat=r.lat, lon=r.lon, sensor=r.sensor,
+                     jam_valid_pct=r.jam_valid_pct, formzahl=r.formzahl, tipe=r.tipe_pasut,
+                     waktu=[s.strftime("%Y-%m-%dT%H") for s in y.index],
+                     obs=bersih(y.values), pred=bersih(pred.values), resid=bersih(resid.values),
+                     resid_lowpass=bersih(lp.values),
+                     spektrum={"cpd": bersih(f[1:]), "psd": bersih(p[1:])},
+                     harmonik=harm[harm.stasiun == r.stasiun][["konstituen", "amplitudo_m", "fase_deg_utc", "amp_ci95", "fase_ci95"]].round(4).to_dict("records"),
+                     validasi=val[val.stasiun == r.stasiun].round(3).to_dict("records")))
+simpan("stasiun.json", stas)
+
+# ---------------------------------------------------------------- deret waktu & klimatologi
+phi_dom = pd.read_csv(DER / "phi_monthly_domain.csv")
+phi_cl = pd.read_csv(DER / "phi_climatology_domain.csv")
+budd = pd.read_csv(DER / "budget_climatology_domain.csv")
+kar_m = pd.read_csv(DER / "karimata_transport_monthly.csv")
+kar_s = pd.read_csv(DER / "karimata_transport_series.csv")
+wil = pd.read_csv(DER / "sss_phiS_wilayah.csv")
+ekm = pd.read_csv(DER / "ekman_mukalaut_monthly.csv")
+hr = pd.read_csv(DER / "hu3_ringkasan.csv").iloc[0]
+sf = pd.read_csv(DER / "hu3_sst_front.csv")
+
+# phi per kelas kedalaman & wilayah
+m_dom = ((phi.longitude >= K["lon_min"]) & (phi.longitude <= K["lon_max"]) &
+         (phi.latitude >= K["lat_min"]) & (phi.latitude <= K["lat_max"]) & (phi.h <= 100))
+kelas = {"< 20 m": (0, 20), "20–40 m": (20, 40), "40–60 m": (40, 60), "60–100 m": (60, 100)}
+per_h = {k: bersih([float(pc.sel(month=m).where(m_dom & (phi.h > a) & (phi.h <= b)).mean()) for m in range(1, 13)])
+         for k, (a, b) in kelas.items()}
+per_w = {k: bersih([float(pc.sel(month=m).where(m_dom & (phi.longitude >= a) & (phi.longitude <= b)).mean()) for m in range(1, 13)])
+         for k, (a, b) in {"barat (106–109° BT)": (106, 109), "tengah (109–112° BT)": (109, 112), "timur (112–115° BT)": (112, 115)}.items()}
+
+seri = {
+    "bulan": BULAN,
+    "phi_series": {"bulan": phi_dom.bulan.tolist(), "phi": bersih(phi_dom.phi), "phi_T": bersih(phi_dom.phi_T),
+                   "phi_S": bersih(phi_dom.phi_S), "frac_berlapis": bersih(phi_dom.frac_berlapis_gt10 * 100)},
+    "phi_clim": {"phi": bersih(phi_cl.phi_mean), "phi_T": bersih(phi_cl.phi_T_mean), "phi_S": bersih(phi_cl.phi_S_mean),
+                 "phi_p90": bersih(phi_cl.phi_p90)},
+    "phi_kedalaman": per_h, "phi_wilayah": per_w,
+    "budget": {w: {c: bersih(g[c]) for c in ["pemanasan", "angin", "pasut", "pasut_U0p1", "net_prediksi",
+                                               "dphidt_glorys", "dphi_per_bulan_prediksi", "dphi_per_bulan_glorys", "Q", "W", "h", "U_eff"]}
+               for w, g in budd.groupby("wilayah")},
+    "karimata": {"bulanan": {c: bersih(kar_m[kar_m.bulan != "rata2"][c]) for c in kar_m.columns if c != "bulan"},
+                 "rata2": {c: round(float(kar_m[kar_m.bulan == "rata2"][c].iloc[0]), 3) for c in kar_m.columns if c != "bulan"},
+                 "series": {"bulan": kar_s.bulan.tolist(), "Qv": bersih(kar_s.Qv_karimata_Sv)}},
+    "wilayah_sss_phiS": {w: {"sss": bersih(g.sss), "phi_S": bersih(g.phi_S), "phi_T": bersih(g.phi_T)} for w, g in wil.groupby("wilayah")},
+    "ekman": {c: bersih(ekm[c]) for c in ekm.columns if c != "bulan"},
+    "sst_front": {c: bersih(sf[c]) for c in sf.columns if c != "bulan"},
+}
+simpan("seri.json", seri)
+
+# ---------------------------------------------------------------- ringkasan angka kunci (dipakai teks panel)
+d = budd[budd.wilayah == "domain"].set_index("month")
+clim = phi_cl.set_index("bulan")
+puncak = clim.phi_mean.sort_values(ascending=False)
+ringkas = {
+    "phi_maks_bulan": BULAN[int(puncak.index[0]) - 1], "phi_maks": round(float(puncak.iloc[0]), 1),
+    "phi_maks2_bulan": BULAN[int(clim.loc[9:12].phi_mean.idxmax()) - 1], "phi_maks2": round(float(clim.loc[9:12].phi_mean.max()), 1),
+    "phi_min_bulan": BULAN[int(clim.phi_mean.idxmin()) - 1], "phi_min": round(float(clim.phi_mean.min()), 1),
+    "phi_dalam_apr": per_h["60–100 m"][3], "phi_dangkal_apr": per_h["< 20 m"][3],
+    "phi_dalam_agu": per_h["60–100 m"][7], "phi_dangkal_agu": per_h["< 20 m"][7],
+    "phi_timur_apr": per_w["timur (112–115° BT)"][3], "phi_barat_apr": per_w["barat (106–109° BT)"][3],
+    "frac_berlapis_maks": round(float(phi_dom.assign(m=phi_dom.bulan.str[5:].astype(int)).groupby("m").frac_berlapis_gt10.mean().max() * 100)),
+    "frac_berlapis_min": round(float(phi_dom.assign(m=phi_dom.bulan.str[5:].astype(int)).groupby("m").frac_berlapis_gt10.mean().min() * 100)),
+    "bulan_panas_menang": [BULAN[m - 1] for m in d.index if d.loc[m, "pemanasan"] > d.loc[m, "angin"] + d.loc[m, "pasut"]],
+    "pasut_rata": round(float(d.pasut.mean()), 1), "angin_min": round(float(d.angin.min()), 1),
+    "angin_maks": round(float(d.angin.max()), 1),
+    "rasio_pasut_angin_peralihan": round(float((d.pasut / d.angin).max()) * 100),
+    "ueff_median": round(float(hr.U_eff_median), 2), "persen_teraduk_pasut": round(float(hr.persen_teraduk_pasut)),
+    "persen_teraduk_25": round(float(hr.persen_teraduk_pasut_batas_2p5)), "persen_teraduk_30": round(float(hr.persen_teraduk_pasut_batas_3p0)),
+    "karimata_Qv": round(float(kar_m[kar_m.bulan == "rata2"].Qv_karimata_Sv.iloc[0]), 2),
+    "amf_m2_lat": float(amf[amf.konstituen == "M2"].lat.iloc[0]), "amf_m2_lon": float(amf[amf.konstituen == "M2"].lon.iloc[0]),
+    "dphi_glorys_maks": round(float(d.dphi_per_bulan_glorys.max()), 1),
+    "dphi_pred_maks": round(float(d.dphi_per_bulan_prediksi.max()), 1),
+}
+F = cot.formzahl.sel(lat=slice(K["lat_min"], K["lat_max"]), lon=slice(K["lon_min"], K["lon_max"]))
+ringkas["persen_diurnal"] = round(100 * float((F > 1.5).sum() / F.notnull().sum()))
+simpan("ringkasan.json", ringkas)
+print("selesai:", sorted(p.name for p in OUT.iterdir()))
+print(json.dumps(ringkas, ensure_ascii=False, indent=1))

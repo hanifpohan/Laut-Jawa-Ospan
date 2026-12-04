@@ -1,4 +1,4 @@
 stasiun,kode,lat,lon,sensor,jam_valid_pct,spike_dibuang_pct,formzahl,tipe_pasut,tunggang_maks_m
 Jakarta (Kolinamil),koli,-6.10667,106.89083,prs,98.5,0.85,3.43,diurnal,1.89
-Semarang,sema,-6.9479,110.42012,prs,98.4,0.29,1.61,campuran dominan diurnal,2.45
+Semarang,sema,-6.9479,110.42012,rad,95.5,2.01,1.58,campuran dominan diurnal,1.41
 Surabaya,sura,-7.19996944,112.74058611,prs,88.8,1.86,1.25,campuran dominan semidiurnal,3.1

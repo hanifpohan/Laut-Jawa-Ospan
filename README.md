@@ -34,11 +34,26 @@ Isi `DATA.md` setiap selesai mengunduh.
 ## Hitungan B3
 | # | Topik | Hitungan | Skrip |
 |---|---|---|---|
-| 1 | T1 | Peta cotidal M2 & K1, Formzahl, validasi harmonik stasiun | `02_process/p1_pasut.py` |
-| 2 | T3 | Peta log10(h/U³) + letak front, dibandingkan gradien SST | `02_process/p2_hu3.py` |
-| 3 | T3 | Deret waktu bulanan φ dari GLORYS | `02_process/p3_phi.py` |
-| 4 | T3 | Budget φ: pemanasan vs pasut vs angin | `02_process/p4_budget.py` |
-| 5 | T2 | Transpor Ekman, setup, dan siklus musiman muka laut | `02_process/p5_ekman_muka_laut.py` |
+| 1 | T1 | Peta cotidal M2 & K1, Formzahl, validasi harmonik stasiun | `p1a_harmonik_stasiun.py`, `p1b_tpxo_subset.py`, `p1_cotidal.py` |
+| 2 | T3 | Peta log10(h/U³) + letak front, dibandingkan gradien SST | `p2_hu3.py` |
+| 3 | T3 | Deret waktu bulanan φ dari GLORYS | `p3_phi.py` |
+| 4 | T3 | Budget φ: pemanasan vs pasut vs angin | `p4_budget.py` |
+| 5 | T2 | Transpor Ekman, setup, dan siklus musiman muka laut | `p5_ekman_mukalaut.py` |
+| + | T3 | Peran air Karimata: transpor & salinitas | `p6_karimata.py` |
+
+## Urutan menjalankan ulang
+```
+python 02_process/p3_phi.py
+python 02_process/p1a_harmonik_stasiun.py
+python 02_process/p1b_tpxo_subset.py <folder_sementara>
+python 02_process/p1_cotidal.py
+python 02_process/p2_hu3.py
+python 02_process/p4_budget.py
+python 02_process/p5_ekman_mukalaut.py
+python 02_process/p6_karimata.py
+python 03_dashboard/build_dashboard_data.py
+```
+Dashboard: `docs/index.html` (GitHub Pages, folder `/docs`).
 
 Hitungan 5 ditambahkan karena empat hitungan wajib hanya mencakup T1 dan T3, sedangkan
 aturannya minimal tiga topik.

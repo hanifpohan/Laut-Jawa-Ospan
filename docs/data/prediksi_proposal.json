@@ -1,0 +1,15 @@
+{
+  "catatan": "Prediksi disalin apa adanya dari proposal yang dikunci (dikumpulkan 2 Des 2026). Kolom hasil diisi otomatis oleh app.js dari ringkasan.json dan seri.json.",
+  "butir": [
+    {"id": "H2-bulan", "hipotesis": "Hipotesis 2", "prediksi": "Kolom berlapis pada peralihan Mar–Apr dan Okt–Nov; teraduk saat monsun", "hasil": "bulan_berlapis", "status": "cocok"},
+    {"id": "H2-laju", "hipotesis": "Hipotesis 2", "prediksi": "φ naik ~33–41 J/m³ per bulan pada peralihan", "hasil": "laju_phi", "status": "tidak cocok"},
+    {"id": "monsun-nol", "hipotesis": "Hipotesis 2", "prediksi": "Saat monsun angin menang, kolom teraduk (φ mendekati 0)", "hasil": "phi_monsun", "status": "sebagian"},
+    {"id": "H1", "hipotesis": "Hipotesis 1", "prediksi": "Angin pengaduk utama; suku pasut dua orde lebih kecil dari angin", "hasil": "pasut_vs_angin", "status": "sebagian"},
+    {"id": "U", "hipotesis": "Hipotesis 1", "prediksi": "Kecepatan pasut Û ≈ 0,1 m/s", "hasil": "ueff", "status": "tidak cocok"},
+    {"id": "Ukrit", "hipotesis": "Hipotesis 3", "prediksi": "Front pasut hanya di selat/pantai dengan Û > 0,27–0,50 m/s", "hasil": "teraduk_pasut", "status": "cocok"},
+    {"id": "H3", "hipotesis": "Hipotesis 3", "prediksi": "Lapisan terkuat di tengah–timur yang dalam (h ≳ 40 m); pantai dangkal teraduk", "hasil": "phi_wilayah", "status": "cocok"},
+    {"id": "H4", "hipotesis": "Hipotesis 4", "prediksi": "Air tawar Karimata menambah stratifikasi salinitas di barat saat monsun barat (orde ~28 J/m³)", "hasil": "karimata", "status": "sebagian"},
+    {"id": "cotidal", "hipotesis": "Kelvin & cotidal", "prediksi": "K1 > M2 (Formzahl > 1,5) di sebagian besar Laut Jawa; rotasi lemah (R ≈ 1.500 km)", "hasil": "formzahl", "status": "cocok"},
+    {"id": "ekman", "hipotesis": "Ekman (T2)", "prediksi": "Angin timur (Jul) → transpor ~3,1 m²/s ke selatan, muka laut pantai utara Jawa naik", "hasil": "ekman", "status": "sebagian"}
+  ]
+}

@@ -1,0 +1,10 @@
+[
+  {"kode": "D1", "produk": "IOC Sea Level Station Monitoring Facility (VLIZ/UNESCO-IOC), stasiun BIG–GFZ: Jakarta (Kolinamil), Semarang, Surabaya", "versi": "data waktu-nyata 1 menit", "domain": "titik stasiun", "periode": "2024", "unduh": "1 Des 2026"},
+  {"kode": "D1", "produk": "BIG Ina Sea Level, stasiun pantai selatan Kalimantan", "versi": "–", "domain": "titik stasiun", "periode": "–", "unduh": "menunggu"},
+  {"kode": "D2", "produk": "TPXO10-atlas-v2 (Oregon State University), M2, S2, K1, O1", "versi": "v2, 1/30°", "domain": "105–116° BT, 2–8° LS", "periode": "konstanta harmonik", "unduh": "1 Des 2026"},
+  {"kode": "D4", "produk": "CMEMS OSTIA L4 reprocessed (METOFFICE-GLO-SST-L4-REP-OBS-SST)", "versi": "product_version 3.2, 0,05°", "domain": "105–116° BT, 2–8° LS", "periode": "2015–2024 harian", "unduh": "30 Nov 2026"},
+  {"kode": "D6", "produk": "CMEMS GLORYS12V1 (cmems_mod_glo_phy_my/myint_0.083deg_P1M-m)", "versi": "1/12°, 26 level 0–186 m", "domain": "105–116° BT, 2–8° LS", "periode": "2015–2024 bulanan", "unduh": "30 Nov 2026"},
+  {"kode": "D7", "produk": "ERA5 monthly averaged reanalysis (Copernicus CDS)", "versi": "0,25°", "domain": "105–116° BT, 2–8° LS", "periode": "2015–2024 bulanan", "unduh": "30 Nov 2026"},
+  {"kode": "D8", "produk": "GEBCO_2026 Grid (doi:10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa)", "versi": "15″", "domain": "105–116° BT, 2–8° LS", "periode": "–", "unduh": "30 Nov 2026"},
+  {"kode": "D9", "produk": "World Ocean Database (NOAA NCEI WODselect): OSD, CTD, PFL", "versi": "WOD23", "domain": "105–116° BT, 2–8° LS", "periode": "semua tahun (mayoritas 1914–1979)", "unduh": "1 Des 2026"}
+]

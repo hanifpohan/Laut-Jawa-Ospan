@@ -27,6 +27,7 @@ RHO0 = 1025.0       # kg/m3, densitas air laut acuan
 RHO_A = 1.2         # kg/m3, densitas udara
 CP = 4000.0         # J/(kg C), kalor jenis air laut
 ALPHA = 3e-4        # 1/C, koefisien ekspansi termal
+BETA_S = 7.6e-4     # 1/psu, koefisien kontraksi haline (nilai khas air laut)
 K_BED = 0.0025      # koefisien gesek dasar (= C_D)
 EPS_TIDE = 0.004    # efisiensi pengadukan pasut
 LOG_HU3_KRITIS = 2.7  # nilai kritis log10(h/U^3), rentang 2.5-3.0 (dikalibrasi dengan SST)

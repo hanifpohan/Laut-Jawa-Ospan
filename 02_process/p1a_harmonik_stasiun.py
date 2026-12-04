@@ -31,6 +31,11 @@ STASIUN = {  # koordinat dari halaman stasiun IOC
     "sura": ("Surabaya", -7.19996944, 112.74058611),
 }
 KONST = ["M2", "S2", "N2", "K2", "K1", "O1", "P1", "Q1"]
+# Sensor dipaksa setelah pemeriksaan manual (lihat DATA.md):
+#  Semarang: 'prs' melayang naik ~0,9 m Agustus-November 2024 lalu kembali di Desember,
+#  'pr2' melayang turun terus (~3,6 m setahun); 'rad' stabil (median bulanan 4,47-4,74 m)
+#  dan berkorelasi 0,998 dengan 'prs' pada Januari -> dipakai 'rad' setelah buang spike.
+SENSOR_PAKSA = {"sema": "rad"}
 
 def baca(code):
     f = next((RAW / "tide_gauge/ioc").glob(f"{code}_*_raw.txt"))
@@ -57,7 +62,7 @@ for code, (nama, lat, lon) in STASIUN.items():
         xc = bersihkan(x)
         frac_spike = 1 - xc.notna().sum() / x.notna().sum()
         skor[s] = (frac_spike, xc.diff().std())
-    sensor = min(skor, key=lambda s: (round(skor[s][0], 3), skor[s][1]))
+    sensor = SENSOR_PAKSA.get(code) or min(skor, key=lambda s: (round(skor[s][0], 3), skor[s][1]))
     xc = bersihkan(df[sensor])
     n = xc.resample("1h").count()
     h = xc.resample("1h").mean().where(n >= 45)
