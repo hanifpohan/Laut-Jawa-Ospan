@@ -1,0 +1,6 @@
+stasiun,kode,lat,lon,sensor,awal_utc,akhir_utc,jam_valid,baris_menit,titik_tpxo_lat,titik_tpxo_lon,jarak_km,kedalaman_tpxo_m,zona_waktu_file_jam,lag_rmse_terkecil_jam,rmse_cm,korelasi,rasio_std_tpxo_obs,rmse_4komponen_cm,korelasi_4komponen,std_obs_cm,tpxo_terlambat_menit,tunggang_obs_m,tunggang_tpxo_m,formzahl_tpxo
+Cirebon,CRBN,-6.734,108.585,RAD,2026-12-07,2026-12-09 06:00:00,55,3311,-6.7,108.6,4.124,7.776,0,1,8.199,0.875,1.007,10.712,0.793,16.492,-35,0.614,0.609,0.771
+Kuala Jelai,KLJL,-2.978,110.741,PRS,2026-12-07,2026-12-09 06:00:00,55,3301,-2.967,110.767,3.07,5.161,0,0,7.02,0.919,0.992,9.774,0.833,17.643,15,0.635,0.59,1.191
+Teluk Segintung,TSGT,-3.346,112.374,RAD2,2026-12-07,2026-12-09 06:00:00,54,3264,-3.333,112.367,1.609,5.316,0,0,20.929,0.941,0.941,23.076,0.946,62.489,60,1.965,1.793,2.116
+Pelaihari,PLHR,-4.012,115.009,RAD1+RAD2,2026-12-07,2026-12-09 06:00:00,55,3311,-4.033,115.0,2.585,8.307,0,0,17.06,0.965,0.933,19.448,0.98,64.816,50,1.883,1.752,2.313
+Marabatuan,MBTN,-4.363,115.811,RAD1+RAD2,2026-12-07,2026-12-09 06:00:00,55,3311,-4.367,115.8,1.277,14.814,0,0,11.309,0.979,0.944,15.429,0.982,55.332,35,1.677,1.557,1.718

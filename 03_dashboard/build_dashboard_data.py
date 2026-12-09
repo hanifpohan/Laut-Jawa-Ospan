@@ -190,6 +190,18 @@ for r in summ.itertuples():
                      validasi=val[val.stasiun == r.stasiun].round(3).to_dict("records")))
 simpan("stasiun.json", stas)
 
+# ---------------------------------------------------------------- stasiun SRGI sisi Kalimantan (p1c_srgi_validasi.py)
+sv = pd.read_csv(DER / "srgi_validasi.csv")
+sh = pd.read_csv(DER / "srgi_hourly.csv")
+simpan("srgi.json", [dict(nama=r.stasiun, kode=r.kode, lat=r.lat, lon=r.lon, sensor=r.sensor,
+    jam_valid=int(r.jam_valid), jarak_km=round(r.jarak_km, 1), rmse_cm=round(r.rmse_cm, 1), korelasi=round(r.korelasi, 3),
+    rasio_std=round(r.rasio_std_tpxo_obs, 3), rmse4_cm=round(r.rmse_4komponen_cm, 1), std_obs_cm=round(r.std_obs_cm, 1),
+    formzahl=round(r.formzahl_tpxo, 2), telat_menit=int(r.tpxo_terlambat_menit),
+    tunggang_obs=round(r.tunggang_obs_m, 2), tunggang_tpxo=round(r.tunggang_tpxo_m, 2),
+    waktu=sh[sh.kode == r.kode].waktu_utc.str.slice(0, 16).tolist(),
+    obs=bersih(sh[sh.kode == r.kode].obs_m.round(3).tolist()), tpxo=bersih(sh[sh.kode == r.kode].tpxo_m.round(3).tolist()))
+    for r in sv.itertuples()])
+
 # ---------------------------------------------------------------- deret waktu & klimatologi
 phi_dom = pd.read_csv(DER / "phi_monthly_domain.csv")
 phi_cl = pd.read_csv(DER / "phi_climatology_domain.csv")

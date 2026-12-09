@@ -19,10 +19,10 @@ const LAY = (extra = {}) => Object.assign({margin: {l: 56, r: 12, t: 8, b: 44},
 const kelas = (phi, C) => phi === null ? null : phi < C.PHI_KELAS[0] ? 0 : phi < C.PHI_KELAS[1] ? 1 : phi < C.PHI_KELAS[2] ? 2 : 3;
 
 // ---------------------------------------------------------------- muat data
-Promise.all(["ringkasan","seri","peta_layer","garis","stasiun","konstanta","prediksi_proposal","datasets","titik"].map(n => get(`data/${n}.json`)))
-.then(([R, S, L, G, ST, C, P, D, TT]) => {
+Promise.all(["ringkasan","seri","peta_layer","garis","stasiun","konstanta","prediksi_proposal","datasets","titik","srgi"].map(n => get(`data/${n}.json`)))
+.then(([R, S, L, G, ST, C, P, D, TT, SR]) => {
   R._rasio = Math.round(R.phi_timur_apr / R.phi_barat_apr);
-  S0.D = {R, S, L, G, ST, C, P, D, TT};
+  S0.D = {R, S, L, G, ST, C, P, D, TT, SR};
   const qs = new URLSearchParams(location.search);
   S0.lang = qs.get("lang") === "en" || (!qs.get("lang") && bacaLokal("lang") === "en") ? "en" : "id";
   siapkanPeta(); siapkanSimulasi(); siapkanTab(); gantiBahasa(S0.lang);
@@ -103,6 +103,8 @@ function siapkanPeta() {
   S0.cot = {m2: cot("m2"), k1: cot("k1")};
   S0.stasiun = ST.map(s => Lf.circleMarker([s.lat, s.lon], {radius: 6, color: "#fff", weight: 2, fillColor: W.mark, fillOpacity: 1, bubblingMouseEvents: true})
     .bindTooltip(s.nama).addTo(map));
+  S0.D.SR.forEach(s => Lf.circleMarker([s.lat, s.lon], {radius: 6, color: W.mark, weight: 2.5, fillColor: "#fff", fillOpacity: 1})
+    .bindTooltip(`${s.nama} (SRGI)`).addTo(map));
   S0.penanda = null;
   map.on("click", e => pilihTitik(e.latlng.lat, e.latlng.lng, true));
   $("bulanSel").addEventListener("input", e => { S0.bulan = +e.target.value; gambarPeta(); renderKartu(); });
@@ -254,7 +256,7 @@ function hitungSimulasi() {
 
 // ---------------------------------------------------------------- teknis (panel 3, 4, 5, 7, 8)
 const TX = {
-  id: {stasiun_cap: s => `${s.nama}, 2024, waktu UTC. Sensor ${s.sensor}, jam valid ${fmt(s.jam_valid_pct)}%, Formzahl ${fmt(s.formzahl, 2)} (${s.tipe}). Sumber IOC/VLIZ, stasiun BIG–GFZ.`,
+  id: {stasiun_cap: s => `${s.nama}, 2024, waktu UTC. Sensor ${s.sensor}, jam valid ${fmt(s.jam_valid_pct)}%, Formzahl ${fmt(s.formzahl, 2)} (${s.tipe}). Sumber IOC/VLIZ, stasiun BIG–GFZ. Stasiun SRGI (Cirebon dan sisi Kalimantan) ada di bagian validasi di bawah.`,
        spek_cap: "Spektrum energi muka laut. Garis titik menandai O1, K1, M2, S2.",
        tabel_h: ["Komponen", "Amplitudo stasiun (m)", "Fase (°)", "Amplitudo TPXO (m)", "Selisih fase (°)"],
        tabel_cat: km => `Fase Greenwich (UTC). TPXO diambil di titik laut terdekat, ${km} km dari stasiun.`,
@@ -306,6 +308,24 @@ function renderTeknis() {
       `</table><p class="kecil">${x.tabel_cat(fmt(s.validasi[0].jarak_km, 1))}</p>`;
   };
   sel.onchange = gambarStasiun; gambarStasiun();
+  // validasi SRGI sisi Kalimantan
+  const SR = S0.D.SR;
+  $("srgiIntro").textContent = id
+    ? "Data 1 menit dari SRGI BIG hanya tersedia sekitar 2,3 hari, terlalu pendek untuk analisis harmonik. Karena itu pengamatan per jam dibandingkan langsung dengan prediksi TPXO10-atlas-v2 di titik laut terdekat (M2, S2, K1, O1, ditambah P1, K2, N2, Q1 yang disimpulkan dari rasio setimbang). Rata-rata kedua deret dibuang karena datumnya berbeda. Waktu file SRGI dianggap UTC, sesuai tampilan web SRGI; pada 4 dari 5 stasiun pergeseran 0 jam memang memberi selisih terkecil."
+    : "SRGI BIG 1-minute data cover only about 2.3 days, too short for harmonic analysis. Hourly observations are therefore compared directly with TPXO10-atlas-v2 predictions at the nearest sea point (M2, S2, K1, O1, plus P1, K2, N2, Q1 inferred from equilibrium ratios). The mean of both series is removed because the datums differ. SRGI file times are taken as UTC, as shown on the SRGI website; at 4 of 5 stations a 0-hour shift indeed gives the smallest difference.";
+  const tlt = SR.map(s => s.telat_menit), rtg = SR.map(s => Math.round(100 * (1 - s.tunggang_tpxo / s.tunggang_obs)));
+  S0.srgiRingkas = {tmin: Math.min(...tlt), tmax: Math.max(...tlt), gmin: Math.min(...rtg), gmax: Math.max(...rtg)};
+  const hs = id ? ["Stasiun", "Sensor", "Jam data", "Jarak ke titik TPXO (km)", "Simpangan baku pengamatan (cm)", "RMSE (cm)", "Korelasi", "Rasio simpangan TPXO/pengamatan", "RMSE hanya 4 komponen (cm)", "Beda waktu TPXO (menit; + terlambat)", "Tunggang pengamatan / TPXO (m)", "Formzahl TPXO"]
+               : ["Station", "Sensor", "Hours of data", "Distance to TPXO point (km)", "Observed std. dev. (cm)", "RMSE (cm)", "Correlation", "TPXO/observed std. ratio", "RMSE, 4 constituents only (cm)", "TPXO timing (minutes; + late)", "Observed / TPXO range (m)", "TPXO Formzahl"];
+  $("srgiTabel").innerHTML = `<table class="data"><tr>${hs.map(h => `<th>${h}</th>`).join("")}</tr>` + SR.map(s => `<tr><td>${s.nama}</td><td>${s.sensor}</td><td class="num">${s.jam_valid}</td><td class="num">${fmt(s.jarak_km)}</td><td class="num">${fmt(s.std_obs_cm)}</td><td class="num">${fmt(s.rmse_cm)}</td><td class="num">${fmt(s.korelasi, 2)}</td><td class="num">${fmt(s.rasio_std, 2)}</td><td class="num">${fmt(s.rmse4_cm)}</td><td class="num">${s.telat_menit}</td><td class="num">${fmt(s.tunggang_obs, 2)} / ${fmt(s.tunggang_tpxo, 2)}</td><td class="num">${fmt(s.formzahl, 2)}</td></tr>`).join("") + "</table>";
+  const sel2 = $("srgiSel"); sel2.innerHTML = ""; SR.forEach((s, i) => sel2.add(new Option(s.nama, i)));
+  const gambarSrgi = () => { const s = SR[+sel2.value];
+    Plotly.react("srgiPlot", [{x: s.waktu, y: s.obs, name: id ? "Pengamatan SRGI (rata-rata per jam)" : "SRGI observation (hourly mean)", mode: "lines+markers", line: {color: W.deep, width: 2}, marker: {size: 4}},
+      {x: s.waktu, y: s.tpxo, name: id ? "Prediksi TPXO" : "TPXO prediction", line: {color: W.ochre, width: 2, dash: "dash"}}],
+      LAY({yaxis: {title: id ? "Muka laut terhadap rata-rata (m)" : "Sea level about the mean (m)", gridcolor: GRID}}), PLOT);
+    $("srgiCap").textContent = id ? `${s.nama} (${fmt(-s.lat, 2)}° LS, ${fmt(s.lon, 2)}° BT), sensor ${s.sensor}, waktu UTC. RMSE ${fmt(s.rmse_cm)} cm dari simpangan baku ${fmt(s.std_obs_cm)} cm; korelasi ${fmt(s.korelasi, 2)}. Sumber: SRGI BIG, diolah 02_process/p1c_srgi_validasi.py.`
+      : `${s.nama} (${fmt(-s.lat, 2)}° S, ${fmt(s.lon, 2)}° E), sensor ${s.sensor}, UTC. RMSE ${fmt(s.rmse_cm)} cm against a standard deviation of ${fmt(s.std_obs_cm)} cm; correlation ${fmt(s.korelasi, 2)}. Source: SRGI BIG, processed by 02_process/p1c_srgi_validasi.py.`; };
+  sel2.onchange = gambarSrgi; gambarSrgi();
   // prediksi vs hasil
   const kar = S.wilayah_sss_phiS, ek = S.ekman, imax = a => a.indexOf(Math.max(...a.filter(z => z !== null)));
   const zos = ek.zos_glorys_koli_cm.map((_, i) => (ek.zos_glorys_koli_cm[i] + ek.zos_glorys_sema_cm[i] + ek.zos_glorys_sura_cm[i]) / 3);
@@ -374,7 +394,7 @@ function renderTeknis() {
     <li><b>Ekman dan muka laut</b>: M = τ/(ρ|f|) dari angin ERA5 (<code>p5_ekman_mukalaut.py</code>).</li>
     <li><b>Karimata</b>: transpor GLORYS lewat penampang 2,92° LS (<code>p6_karimata.py</code>).</li>
     <li><b>Kategori untuk pembaca awam</b>: φ &lt; 10 teraduk, 10–30 lapisan lemah, 30–60 berlapis, &gt; 60 J/m³ sangat berlapis (pilihan kelompok, <code>config.py</code>).</li></ol>
-    <h3>Keterbatasan</h3><ul><li>GLORYS12 tanpa forcing pasut.</li><li>⟨W³⟩ dari angin bulanan (asumsi Rayleigh); δ dan k<sub>s</sub> dari Simpson dan Sharples (2012).</li><li>Profil in situ WOD sebagian besar 1914–1979; tidak ada pengukuran oksigen modern.</li><li>Semarang memakai sensor radar karena sensor tekanan melayang; loncatan Jakarta akhir November 2024 belum dikoreksi.</li><li>Stasiun pasut sisi Kalimantan belum tersedia.</li></ul>
+    <h3>Keterbatasan</h3><ul><li>GLORYS12 tanpa forcing pasut.</li><li>⟨W³⟩ dari angin bulanan (asumsi Rayleigh); δ dan k<sub>s</sub> dari Simpson dan Sharples (2012).</li><li>Profil in situ WOD sebagian besar 1914–1979; tidak ada pengukuran oksigen modern.</li><li>Semarang memakai sensor radar karena sensor tekanan melayang; loncatan Jakarta akhir November 2024 belum dikoreksi.</li><li>Data pasut SRGI (Cirebon dan sisi Kalimantan) hanya 7–9 Desember 2026, sehingga validasinya berupa perbandingan deret waktu, bukan konstanta harmonik. Beda waktu TPXO berkisar ${S0.srgiRingkas.tmin} sampai +${S0.srgiRingkas.tmax} menit (positif = TPXO terlambat) dan tunggangnya ${S0.srgiRingkas.gmin}–${S0.srgiRingkas.gmax}% lebih kecil dari pengamatan.</li></ul>
     <p>Kode, data turunan, dan log dataset: repositori ini (<code>01_download</code>, <code>02_process</code>, <code>03_dashboard</code>, <code>data_derived</code>, <code>DATA.md</code>).</p>`
     : `<h3>Processing steps</h3><ol>
     <li><b>Monthly φ</b> from GLORYS12: ρ with TEOS-10, φ = (g/h)∫(ρ̄ − ρ)z dz, split into temperature and salinity parts (<code>02_process/p3_phi.py</code>).</li>
@@ -384,6 +404,6 @@ function renderTeknis() {
     <li><b>Ekman and sea level</b>: M = τ/(ρ|f|) from ERA5 winds (<code>p5_ekman_mukalaut.py</code>).</li>
     <li><b>Karimata</b>: GLORYS transport across 2.92° S (<code>p6_karimata.py</code>).</li>
     <li><b>Categories for lay readers</b>: φ &lt; 10 mixed, 10–30 weakly layered, 30–60 layered, &gt; 60 J/m³ strongly layered (group choice, <code>config.py</code>).</li></ol>
-    <h3>Limitations</h3><ul><li>GLORYS12 has no tidal forcing.</li><li>⟨W³⟩ from monthly winds (Rayleigh assumption); δ and k<sub>s</sub> from Simpson and Sharples (2012).</li><li>WOD in-situ profiles mostly from 1914–1979; no modern oxygen measurements.</li><li>Semarang uses the radar sensor because the pressure sensor drifted; the late-November 2024 jump at Jakarta is not corrected.</li><li>Tide gauges on the Kalimantan side are not yet available.</li></ul>
+    <h3>Limitations</h3><ul><li>GLORYS12 has no tidal forcing.</li><li>⟨W³⟩ from monthly winds (Rayleigh assumption); δ and k<sub>s</sub> from Simpson and Sharples (2012).</li><li>WOD in-situ profiles mostly from 1914–1979; no modern oxygen measurements.</li><li>Semarang uses the radar sensor because the pressure sensor drifted; the late-November 2024 jump at Jakarta is not corrected.</li><li>SRGI tide data (Cirebon and the Kalimantan side) cover only 7–9 December 2026, so validation compares time series rather than harmonic constants. TPXO timing differs by ${S0.srgiRingkas.tmin} to +${S0.srgiRingkas.tmax} minutes (positive = TPXO late) and its range is ${S0.srgiRingkas.gmin}–${S0.srgiRingkas.gmax}% smaller than observed.</li></ul>
     <p>Code, derived data, and dataset log: this repository (<code>01_download</code>, <code>02_process</code>, <code>03_dashboard</code>, <code>data_derived</code>, <code>DATA.md</code>).</p>`;
 }

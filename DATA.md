@@ -38,6 +38,12 @@ agar Selat Karimata, Selat Sunda, dan Selat Madura ikut tercakup.
 - Alasan memakai IOC: unduhan web BIG hanya untuk data beberapa hari terakhir; data lebih lama harus
   diminta ke BIG. Stasiun IOC ini adalah stasiun yang sama milik BIG (dioperasikan bersama GFZ).
 - Kotabaru (sisi Kalimantan) tidak tersedia di IOC → diminta ke BIG.
+- **Sisi Kalimantan (SRGI BIG)**: diunduh 9 Des 2026 dari https://srgi.big.go.id/tides (tab Unduh Data, perlu login), interval 1 menit, 7 Des 00:00 – 9 Des ~07:10 UTC.
+  Disimpan di `data_raw/tide_gauge/srgi/<kode>.txt` (salinan dari folder `pasut srgi/`). Koordinat dari tab Metadata:
+  CRBN Cirebon (−6,73386; 108,5846; ditambahkan sebagai stasiun pantura keempat), KLJL Kuala Jelai (−2,977531; 110,741196), TSGT Teluk Segintung (−3,345643; 112,374336), PLHR Pelaihari (−4,01197; 115,0093), MBTN Marabatuan (−4,36261; 115,8108).
+  Sensor: CRBN RAD (PRS1 rusak, nilai 99975); KLJL PRS; TSGT RAD2 (RAD1 macet 6,05 m); PLHR rata-rata RAD1+RAD2 (PRS kosong); MBTN rata-rata RAD1+RAD2.
+  Waktu file dianggap UTC (tampilan web SRGI dalam UTC; 4 dari 5 stasiun paling cocok di pergeseran 0 jam). Terlalu pendek untuk harmonik → validasi deret waktu
+  (`02_process/p1c_srgi_validasi.py` → `data_derived/srgi_validasi.csv`, `srgi_hourly.csv`).
 
 **D2 TPXO** — Konstanta harmonik elevasi (mm) dan transport (cm²/s) pada grid-C 1/30°. Registrasi akademik
 ke S. Erofeeva & G. Egbert (Oregon State University). Zip asli 21,7 GB; `02_process/p1b_tpxo_subset.py`
