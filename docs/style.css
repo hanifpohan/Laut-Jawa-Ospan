@@ -177,3 +177,13 @@ footer .wrap{padding-top:18px;padding-bottom:28px}
 }
 
 .strip{overflow-x:auto}
+
+/* logo dan tim */
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{border-radius:50%;background:#fff;flex:0 0 auto}
+.kaki{display:flex;align-items:center;gap:14px}
+.tim{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;text-align:center}
+.tim img{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid var(--deep);display:block;margin:0 auto 10px}
+.tim b{display:block;font-size:14px;line-height:1.35}
+.tim span{font-size:13px;color:var(--ink2)}
+@media (max-width:760px){.tim{grid-template-columns:repeat(2,minmax(0,1fr))}.brand span{display:none}}

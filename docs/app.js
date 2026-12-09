@@ -7,6 +7,8 @@ const FOTO = [
   {file: "Drying_seeweed_Karimun_Jawa.JPG", a: "Midori", l: "CC BY 3.0"},
   {file: "Kapal_feri_karimunjawa_ocean_park.jpg", a: "Elicefa", l: "CC BY-SA 4.0"}];
 // Kota dan pulau untuk orientasi; koordinat stasiun dari metadata, lainnya perkiraan.
+const TIM = [["Hanifian Dhabith Alifathaya", "12923039"], ["Adhitama Ramadhya Kamal", "12923050"], ["Muhammad Syahwal Nasstia", "12923065"],
+  ["Partogi Yoshafat Hamonangan", "12923071"], ["Hanif Alghiffari Pohan", "12923116"]];
 const KOTA = [["Jakarta", -6.107, 106.891], ["Kepulauan Seribu", -5.75, 106.61], ["Indramayu", -6.33, 108.33], ["Cirebon", -6.734, 108.585],
   ["Tegal", -6.85, 109.14], ["Pekalongan", -6.86, 109.68], ["Semarang", -6.948, 110.420], ["Jepara", -6.59, 110.66], ["Karimunjawa", -5.84, 110.43],
   ["Rembang", -6.70, 111.34], ["Tuban", -6.89, 112.05], ["Surabaya", -7.200, 112.741], ["Bawean", -5.78, 112.66], ["Sumenep", -7.02, 113.87],
@@ -88,6 +90,7 @@ function renderBeranda() {
   h += `</table><div class="kunci">${t("kelas").map((n, i) => `<span><i style="background:${KELAS_WARNA[i]}"></i>${n}</span>`).join("")}</div>`;
   $("strip").innerHTML = h;
   $("ringkasan").innerHTML = t("ringkasan")(R);
+  $("tim").innerHTML = TIM.map(([n, nim]) => `<li><img src="img/tim/${nim}.jpg" alt="${n}" width="120" height="120" loading="lazy"><b>${n}</b><span>${nim}</span></li>`).join("");
   $("diagram").innerHTML = svgDiagram(t("diagram")); $("diagramCap").textContent = t("diagram_cap");
   const nb = s => t("bulan")[T.id.bln.indexOf(s)];
   $("peran").innerHTML = t("peran")(R, S0.D.SR, x => fmt(x, 1), nb).map(([j, isi], i) => `<article>

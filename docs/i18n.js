@@ -98,7 +98,7 @@ id: {
     tawar: "Air hujan dan sungai", atas: "Lapisan atas: hangat dan lebih tawar", batas: "Batas lapisan", bawah: "Lapisan bawah: lebih dingin dan asin",
     kurang: "Oksigen dekat dasar berkurang", kapan1: "Perairan dangkal (< 20 m) hampir sepanjang tahun", kapan2: "Perairan > 40 m, terutama Mar–Apr dan Okt–Nov", dasar: "Dasar laut"},
   diagram_cap: "Gambaran sederhana, tidak berskala. Angin dan arus pasang surut mengaduk air; panas matahari dan air tawar membentuk lapisan.",
-  peran_judul: "Apa artinya untuk Anda",
+  peran_judul: "Apa artinya untuk Anda", tim_judul: "Tim penyusun", tim_sub: "Kelompok 18, mata kuliah Oseanografi Pantai, Program Studi Oseanografi, Institut Teknologi Bandung.",
   peran: (R, SR, f, nb) => {
     const tg = k => SR.find(s => s.kode === k), kal = ["TSGT", "PLHR"].map(tg).filter(Boolean).map(s => s.tunggang_obs), cr = tg("CRBN");
     return [
@@ -113,7 +113,7 @@ id: {
   pembagian: "Pembagian kerja", pembagian_kosong: "Akan diisi.",
   bulanDari: s => ({Jan:"Januari",Feb:"Februari",Mar:"Maret",Apr:"April",Mei:"Mei",Jun:"Juni",Jul:"Juli",Agu:"Agustus",Sep:"September",Okt:"Oktober",Nov:"November",Des:"Desember"})[s] || s,
   lintang: v => `${Math.abs(v).toFixed(2).replace(".", ",")}° LS`, bujur: v => `${v.toFixed(2).replace(".", ",")}° BT`,
-  footer: "Kelompok 18: Hanifian Dhabith Alifathaya, Adhitama Ramadya Kamal, Muhammad Syahwal Nasstia, Partogi Yosafat Hamonangan, Hanif Alghiffari Pohan. Program Studi Oseanografi, Institut Teknologi Bandung."
+  footer: "Kelompok 18: Hanifian Dhabith Alifathaya, Adhitama Ramadhya Kamal, Muhammad Syahwal Nasstia, Partogi Yoshafat Hamonangan, Hanif Alghiffari Pohan. Program Studi Oseanografi, Institut Teknologi Bandung."
 },
 en: {
   judul: "Is the Java Sea always fully mixed?",
@@ -213,7 +213,7 @@ en: {
     tawar: "Rain and river water", atas: "Upper layer: warm and fresher", batas: "Layer boundary", bawah: "Lower layer: cooler and saltier",
     kurang: "Less oxygen near the seabed", kapan1: "Shallow water (< 20 m) almost all year", kapan2: "Water > 40 m, mainly Mar–Apr and Oct–Nov", dasar: "Seabed"},
   diagram_cap: "Simplified sketch, not to scale. Wind and tidal currents stir the water; solar heating and fresh water build layers.",
-  peran_judul: "What this means for you",
+  peran_judul: "What this means for you", tim_judul: "The team", tim_sub: "Group 18, Coastal Oceanography course, Oceanography Study Program, Institut Teknologi Bandung.",
   peran: (R, SR, f, nb) => {
     const tg = k => SR.find(s => s.kode === k), kal = ["TSGT", "PLHR"].map(tg).filter(Boolean).map(s => s.tunggang_obs), cr = tg("CRBN");
     return [
@@ -228,5 +228,5 @@ en: {
   pembagian: "Division of work", pembagian_kosong: "To be added.",
   bulanDari: s => ({Jan:"January",Feb:"February",Mar:"March",Apr:"April",Mei:"May",Jun:"June",Jul:"July",Agu:"August",Sep:"September",Okt:"October",Nov:"November",Des:"December"})[s] || s,
   lintang: v => `${Math.abs(v).toFixed(2)}° S`, bujur: v => `${v.toFixed(2)}° E`,
-  footer: "Group 18: Hanifian Dhabith Alifathaya, Adhitama Ramadya Kamal, Muhammad Syahwal Nasstia, Partogi Yosafat Hamonangan, Hanif Alghiffari Pohan. Oceanography Study Program, Institut Teknologi Bandung."
+  footer: "Group 18: Hanifian Dhabith Alifathaya, Adhitama Ramadhya Kamal, Muhammad Syahwal Nasstia, Partogi Yoshafat Hamonangan, Hanif Alghiffari Pohan. Oceanography Study Program, Institut Teknologi Bandung."
 }};
