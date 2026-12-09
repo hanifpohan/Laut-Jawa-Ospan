@@ -48,7 +48,7 @@ id: {
     <p class="kecil">Kedalaman sekitar <b>${p.h} m</b></p>
     <p class="status-besar" style="--c:${p.warna}">${p.kelasNama}</p>
     <p>pada ${bln}. ${p.kelasArti}</p>
-    <p><b>Bulan dengan potensi air dasar terputus:</b> ${p.bulanBerlapis || "tidak ada; lokasi ini teraduk sepanjang tahun."}</p>
+    <p><b>Bulan dengan potensi air dasar terputus:</b> ${p.bulanBerlapis || "tidak ada; sepanjang tahun lapisan di lokasi ini lemah atau tidak ada."}</p>
     <p><b>Arus pasang surut:</b> sekitar ${p.u} m/s, ${p.pasutAduk ? "cukup kuat untuk mengaduk sampai dasar." : "tidak cukup kuat untuk mengaduk sampai dasar."}</p>
     <p><b>Tipe pasang surut:</b> ${p.tipe}.</p>
     <p><b>Kadar garam permukaan</b> pada ${bln}: ${p.sss} psu${p.porsiGaram ? `; sekitar ${p.porsiGaram}% lapisan berasal dari perbedaan kadar garam` : ""}.</p>`,
@@ -93,6 +93,21 @@ id: {
     ["6", "Kalkulator “bagaimana jika”", "Tab Simulasi (nilai bawaan dari lokasi di peta)"],
     ["7", "Skenario tambahan (H8)", "Tab ini, Skenario tambahan"],
     ["8", "Metode dan data", "Tab ini, Metode dan data"]],
+  diagram: {teraduk: "Teraduk", berlapis: "Berlapis", angin: "Angin kencang", pasut: "Arus pasang surut",
+    campur: "Air tercampur dari permukaan sampai dasar", oksi: "Oksigen sampai ke dasar", matahari: "Panas matahari",
+    tawar: "Air hujan dan sungai", atas: "Lapisan atas: hangat dan lebih tawar", batas: "Batas lapisan", bawah: "Lapisan bawah: lebih dingin dan asin",
+    kurang: "Oksigen dekat dasar berkurang", kapan1: "Perairan dangkal (< 20 m) hampir sepanjang tahun", kapan2: "Perairan > 40 m, terutama Mar–Apr dan Okt–Nov", dasar: "Dasar laut"},
+  diagram_cap: "Gambaran sederhana, tidak berskala. Angin dan arus pasang surut mengaduk air; panas matahari dan air tawar membentuk lapisan.",
+  peran_judul: "Apa artinya untuk Anda",
+  peran: (R, SR, f, nb) => {
+    const tg = k => SR.find(s => s.kode === k), kal = ["TSGT", "PLHR"].map(tg).filter(Boolean).map(s => s.tunggang_obs), cr = tg("CRBN");
+    return [
+    ["Nelayan", `Pada ${R.bulan_panas_menang.map(nb).join(", ")}, perairan tengah dan timur yang dalamnya lebih dari 40 m cenderung berlapis. Air dekat dasar terputus dari permukaan sehingga oksigennya bisa berkurang, dan ikan dasar dapat berpindah. Buka peta pada bulan itu untuk melihat lokasinya.`],
+    ["Budidaya laut", `Perairan pantai yang dangkal (kurang dari 20 m) hampir selalu teraduk (φ ${f(R.phi_dangkal_agu)}–${f(R.phi_dangkal_apr)} J/m³), sehingga oksigen sampai ke dasar sepanjang tahun. Lokasi budidaya di perairan yang lebih dalam perlu dipantau pada masa peralihan musim.`],
+    ["Pelayaran dan pelabuhan", `Sekitar ${R.persen_diurnal}% luas Laut Jawa mengalami satu kali pasang dalam sehari. Tunggang pasut di pantai selatan Kalimantan mencapai ${f(Math.min(...kal))}–${f(Math.max(...kal))} m, sedangkan di Cirebon ${f(cr ? cr.tunggang_obs : NaN)} m (pengamatan SRGI 7–9 Desember 2026). Tabel pasut resmi tetap menjadi acuan keluar-masuk pelabuhan.`]]; },
+  foto_kredit: (a, l) => `Foto: ${a}, ${l}, Wikimedia Commons`,
+  cari_label: "Cari pelabuhan atau pulau", cari_ph: "misalnya Rembang",
+  putar: "Putar 12 bulan", jeda: "Jeda", cetak: "Cetak kartu ini",
   sub_stasiun: "Stasiun pasang surut", sub_srgi: "Validasi stasiun SRGI BIG: Cirebon dan sisi Kalimantan (7–9 Desember 2026)", sub_prediksi: "Prediksi vs hasil", sub_klaim: "Uji klaim", sub_skenario: "Skenario tambahan (H8)", sub_metode: "Metode dan data",
   skenario_kosong: "Skenario dari dosen belum diberikan. Bagian ini diisi setelah skenario diterima.",
   pembagian: "Pembagian kerja", pembagian_kosong: "Akan diisi.",
@@ -148,7 +163,7 @@ en: {
     <p class="kecil">Depth about <b>${p.h} m</b></p>
     <p class="status-besar" style="--c:${p.warna}">${p.kelasNama}</p>
     <p>in ${bln}. ${p.kelasArti}</p>
-    <p><b>Months when bottom water may be cut off:</b> ${p.bulanBerlapis || "none; this location is mixed all year."}</p>
+    <p><b>Months when bottom water may be cut off:</b> ${p.bulanBerlapis || "none; layering here is weak or absent all year."}</p>
     <p><b>Tidal current:</b> about ${p.u} m/s, ${p.pasutAduk ? "strong enough to mix down to the seabed." : "not strong enough to mix down to the seabed."}</p>
     <p><b>Tide type:</b> ${p.tipe}.</p>
     <p><b>Surface salinity</b> in ${bln}: ${p.sss} psu${p.porsiGaram ? `; about ${p.porsiGaram}% of the layering comes from salinity differences` : ""}.</p>`,
@@ -193,6 +208,21 @@ en: {
     ["6", "“What if” calculator", "Simulation tab (defaults from a map location)"],
     ["7", "Additional scenario (H8)", "This tab, Additional scenario"],
     ["8", "Methods and data", "This tab, Methods and data"]],
+  diagram: {teraduk: "Mixed", berlapis: "Layered", angin: "Strong wind", pasut: "Tidal currents",
+    campur: "Water mixed from surface to seabed", oksi: "Oxygen reaches the seabed", matahari: "Solar heating",
+    tawar: "Rain and river water", atas: "Upper layer: warm and fresher", batas: "Layer boundary", bawah: "Lower layer: cooler and saltier",
+    kurang: "Less oxygen near the seabed", kapan1: "Shallow water (< 20 m) almost all year", kapan2: "Water > 40 m, mainly Mar–Apr and Oct–Nov", dasar: "Seabed"},
+  diagram_cap: "Simplified sketch, not to scale. Wind and tidal currents stir the water; solar heating and fresh water build layers.",
+  peran_judul: "What this means for you",
+  peran: (R, SR, f, nb) => {
+    const tg = k => SR.find(s => s.kode === k), kal = ["TSGT", "PLHR"].map(tg).filter(Boolean).map(s => s.tunggang_obs), cr = tg("CRBN");
+    return [
+    ["Fishers", `In ${R.bulan_panas_menang.map(nb).join(", ")}, central and eastern waters deeper than 40 m tend to be layered. Water near the seabed is cut off from the surface, so its oxygen can drop and bottom fish may move away. Open the map for those months to see where.`],
+    ["Aquaculture", `Shallow coastal water (less than 20 m) is almost always mixed (φ ${f(R.phi_dangkal_agu)}–${f(R.phi_dangkal_apr)} J/m³), so oxygen reaches the seabed all year. Farms in deeper water should be monitored during the monsoon transitions.`],
+    ["Shipping and ports", `About ${R.persen_diurnal}% of the Java Sea has one high tide a day. The tidal range on the south Kalimantan coast reaches ${f(Math.min(...kal))}–${f(Math.max(...kal))} m, and ${f(cr ? cr.tunggang_obs : NaN)} m at Cirebon (SRGI observations, 7–9 December 2026). Official tide tables remain the reference for port access.`]]; },
+  foto_kredit: (a, l) => `Photo: ${a}, ${l}, Wikimedia Commons`,
+  cari_label: "Find a port or island", cari_ph: "e.g. Rembang",
+  putar: "Play 12 months", jeda: "Pause", cetak: "Print this card",
   sub_stasiun: "Tide stations", sub_srgi: "Validation with SRGI BIG stations: Cirebon and the Kalimantan side (7–9 December 2026)", sub_prediksi: "Prediction vs result", sub_klaim: "Claim test", sub_skenario: "Additional scenario (H8)", sub_metode: "Methods and data",
   skenario_kosong: "The lecturer has not yet given the scenario. This section will be filled once it is received.",
   pembagian: "Division of work", pembagian_kosong: "To be added.",

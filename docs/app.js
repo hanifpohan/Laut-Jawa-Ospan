@@ -1,6 +1,17 @@
 // Dashboard Kelompok 18. Semua angka dibaca dari data/*.json (dibuat 03_dashboard/build_dashboard_data.py).
 // Teks dwibahasa ada di i18n.js.
-const W = {deep: "#1E4E66", mark: "#B0306A", shoal: "#6FA8B8", ochre: "#B07A1F", kelp: "#2F6B4F", grey: "#8A989F", ink: "#14212B"};
+const W = {deep: "#0A4AA6", navy: "#062A63", mark: "#D9960B", shoal: "#8DB2E8", ochre: "#B07A1F", kelp: "#2F6B4F", grey: "#8A97A8", ink: "#0B1B33"};
+// Foto berlisensi bebas dari Wikimedia Commons (dicek 9 Des 2026), dimuat langsung dari Commons.
+const FOTO = [
+  {file: "Fishermen_Karimun_Jawa.JPG", a: "Midori", l: "CC BY 3.0"},
+  {file: "Drying_seeweed_Karimun_Jawa.JPG", a: "Midori", l: "CC BY 3.0"},
+  {file: "Kapal_feri_karimunjawa_ocean_park.jpg", a: "Elicefa", l: "CC BY-SA 4.0"}];
+// Kota dan pulau untuk orientasi; koordinat stasiun dari metadata, lainnya perkiraan.
+const KOTA = [["Jakarta", -6.107, 106.891], ["Kepulauan Seribu", -5.75, 106.61], ["Indramayu", -6.33, 108.33], ["Cirebon", -6.734, 108.585],
+  ["Tegal", -6.85, 109.14], ["Pekalongan", -6.86, 109.68], ["Semarang", -6.948, 110.420], ["Jepara", -6.59, 110.66], ["Karimunjawa", -5.84, 110.43],
+  ["Rembang", -6.70, 111.34], ["Tuban", -6.89, 112.05], ["Surabaya", -7.200, 112.741], ["Bawean", -5.78, 112.66], ["Sumenep", -7.02, 113.87],
+  ["Masalembu", -5.55, 114.43], ["Belitung", -2.74, 107.64], ["Kuala Jelai", -2.978, 110.741], ["Kumai", -2.74, 111.72],
+  ["Teluk Segintung", -3.346, 112.374], ["Banjarmasin", -3.32, 114.59], ["Pelaihari", -4.012, 115.009], ["Marabatuan", -4.363, 115.811]];
 const KELAS_WARNA = ["#edf8b1", "#7fcdbb", "#1d91c0", "#253494"];
 const GRID = "#dde4e6";
 const PLOT = {displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d"]};
@@ -35,6 +46,7 @@ function gantiBahasa(lang) {
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   document.querySelectorAll("[data-i18n]").forEach(el => { const v = t(el.dataset.i18n); if (typeof v === "string") el.textContent = v; });
   document.title = t("judul");
+  $("cariInput").placeholder = t("cari_ph"); $("putarBtn").textContent = S0.putar ? t("jeda") : t("putar");
   renderBeranda(); renderFaq(); renderLapisan(); gambarPeta(); renderKartu(); renderSimulasi();
   S0.teknisDigambar = false; if (S0.tab === "teknis") renderTeknis();
 }
@@ -76,6 +88,43 @@ function renderBeranda() {
   h += `</table><div class="kunci">${t("kelas").map((n, i) => `<span><i style="background:${KELAS_WARNA[i]}"></i>${n}</span>`).join("")}</div>`;
   $("strip").innerHTML = h;
   $("ringkasan").innerHTML = t("ringkasan")(R);
+  $("diagram").innerHTML = svgDiagram(t("diagram")); $("diagramCap").textContent = t("diagram_cap");
+  const nb = s => t("bulan")[T.id.bln.indexOf(s)];
+  $("peran").innerHTML = t("peran")(R, S0.D.SR, x => fmt(x, 1), nb).map(([j, isi], i) => `<article>
+    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/${FOTO[i].file}?width=640" alt="${j}" loading="lazy">
+    <div class="isi"><h3>${j}</h3><p>${isi}</p><small><a href="https://commons.wikimedia.org/wiki/File:${FOTO[i].file}" target="_blank" rel="noopener">${t("foto_kredit")(FOTO[i].a, FOTO[i].l)}</a></small></div></article>`).join("");
+}
+function svgDiagram(d) {
+  const ikan = (x, y, s = 1, w = "#fff") => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="13" ry="5.5" fill="${w}"/><path d="M11 0 L20 -6 L20 6 Z" fill="${w}"/><circle cx="-7" cy="-1" r="1.3" fill="#0B1B33"/></g>`;
+  const panah = (x1, y1, x2, y2, c) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2.5" marker-end="url(#${c === "#fff" ? "ujung" : "ujungB"})"/>`;
+  const ombak = (x0, y) => `<path d="M${x0} ${y} q15 -8 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0" fill="none" stroke="#fff" stroke-width="2"/>`;
+  const tx = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.f || 13}" font-weight="${o.b ? 700 : 400}" fill="${o.c || "#0B1B33"}" text-anchor="${o.a || "start"}">${s}</text>`;
+  const isi = `<defs><marker id="ujung" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#fff"/></marker>
+    <marker id="ujungB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#0A4AA6"/></marker>
+    <linearGradient id="gAduk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E93DA"/><stop offset="1" stop-color="#4C80C9"/></linearGradient></defs>
+  ${tx(195, 22, d.teraduk, {f: 20, b: 1, a: "middle", c: "#0A4AA6"})}
+  <rect x="0" y="80" width="390" height="200" fill="url(#gAduk)"/>${ombak(0, 80)}
+  <rect x="0" y="280" width="390" height="22" fill="#D8C9A3"/>${tx(10, 296, d.dasar, {f: 11, c: "#5b4a2a"})}
+  ${panah(20, 52, 90, 52, "#0A4AA6")}${panah(40, 64, 110, 64, "#0A4AA6")}${tx(122, 62, d.angin, {b: 1})}
+  <path d="M110 135 a40 40 0 1 1 -2 0" fill="none" stroke="#fff" stroke-width="2.5" marker-end="url(#ujung)"/>
+  <path d="M280 135 a40 40 0 1 0 2 0" fill="none" stroke="#fff" stroke-width="2.5" marker-end="url(#ujung)"/>
+  ${tx(195, 112, d.campur, {c: "#fff", b: 1, a: "middle"})}
+  <line x1="140" y1="264" x2="230" y2="264" stroke="#fff" stroke-width="2.5" marker-start="url(#ujung)" marker-end="url(#ujung)"/>${tx(240, 268, d.pasut, {c: "#fff", f: 12})}
+  ${ikan(40, 262)}${ikan(85, 252, .8)}${tx(195, 240, d.oksi, {c: "#fff", f: 12, a: "middle"})}
+  ${tx(195, 326, d.kapan1, {f: 12, a: "middle", c: "#46546B"})}
+
+  ${tx(605, 22, d.berlapis, {f: 20, b: 1, a: "middle", c: "#062A63"})}
+  <circle cx="440" cy="52" r="15" fill="#F2B84B"/>${[0, 45, 90, 135, 180, 225, 270, 315].map(g => `<line x1="${440 + 20 * Math.cos(g * Math.PI / 180)}" y1="${52 + 20 * Math.sin(g * Math.PI / 180)}" x2="${440 + 27 * Math.cos(g * Math.PI / 180)}" y2="${52 + 27 * Math.sin(g * Math.PI / 180)}" stroke="#F2B84B" stroke-width="2"/>`).join("")}
+  ${tx(472, 50, d.matahari, {b: 1})}
+  ${[600, 616, 632, 648].map((x, i) => `<line x1="${x}" y1="${36 + (i % 2) * 8}" x2="${x - 4}" y2="${48 + (i % 2) * 8}" stroke="#0A4AA6" stroke-width="2"/>`).join("")}${tx(660, 54, d.tawar, {f: 12})}
+  <rect x="410" y="80" width="390" height="80" fill="#A9C8F0"/><rect x="410" y="160" width="390" height="120" fill="#1F4F99"/>
+  <line x1="410" y1="160" x2="800" y2="160" stroke="#062A63" stroke-width="2" stroke-dasharray="7 5"/>
+  ${tx(420, 108, d.atas, {b: 1})}${tx(790, 154, d.batas, {f: 12, a: "end", c: "#062A63"})}
+  ${tx(420, 190, d.bawah, {c: "#fff", b: 1})}${tx(790, 266, d.kurang, {c: "#fff", f: 12, a: "end"})}
+  <rect x="410" y="280" width="390" height="22" fill="#D8C9A3"/>${tx(420, 296, d.dasar, {f: 11, c: "#5b4a2a"})}
+  ${ikan(700, 140)}${ikan(745, 126, .8)}<line x1="700" y1="250" x2="700" y2="168" stroke="#fff" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#ujung)"/>
+  ${tx(605, 326, d.kapan2, {f: 12, a: "middle", c: "#46546B"})}`;
+  return `<svg viewBox="0 0 390 340" role="img" aria-label="${d.teraduk}: ${d.campur}">${isi}</svg><svg viewBox="410 0 390 340" role="img" aria-label="${d.berlapis}: ${d.kurang}">${isi}</svg>`;
 }
 
 // ---------------------------------------------------------------- tanya-jawab
@@ -101,13 +150,23 @@ function siapkanPeta() {
   S0.front = Lf.geoJSON(G.front_hu3, {style: {color: W.ink, weight: 1.5}, interactive: false});
   const cot = k => Lf.geoJSON(G[`cotidal_${k}`], {style: {color: W.mark, weight: 1}, interactive: false});
   S0.cot = {m2: cot("m2"), k1: cot("k1")};
-  S0.stasiun = ST.map(s => Lf.circleMarker([s.lat, s.lon], {radius: 6, color: "#fff", weight: 2, fillColor: W.mark, fillOpacity: 1, bubblingMouseEvents: true})
+  S0.stasiun = ST.map(s => Lf.circleMarker([s.lat, s.lon], {radius: 6, color: W.navy, weight: 2, fillColor: W.mark, fillOpacity: 1, bubblingMouseEvents: true})
     .bindTooltip(s.nama).addTo(map));
-  S0.D.SR.forEach(s => Lf.circleMarker([s.lat, s.lon], {radius: 6, color: W.mark, weight: 2.5, fillColor: "#fff", fillOpacity: 1})
+  S0.D.SR.forEach(s => Lf.circleMarker([s.lat, s.lon], {radius: 6, color: W.navy, weight: 2.5, fillColor: "#fff", fillOpacity: 1})
     .bindTooltip(`${s.nama} (SRGI)`).addTo(map));
   S0.penanda = null;
+  KOTA.forEach(([n, la, lo]) => Lf.marker([la, lo], {interactive: false, keyboard: false,
+    icon: Lf.divIcon({className: "kota-label", html: n, iconSize: null, iconAnchor: [3, 6]})}).addTo(map));
+  $("kotaList").innerHTML = KOTA.map(k => `<option value="${k[0]}">`).join("");
+  $("cariInput").addEventListener("change", e => {
+    const k = KOTA.find(x => x[0].toLowerCase() === e.target.value.trim().toLowerCase()); if (!k) return;
+    const [la, lo] = lautTerdekat(k[1], k[2]); map.flyTo([la, lo], 8.5, {duration: .8}); pilihTitik(la, lo, true); });
+  $("putarBtn").addEventListener("click", () => {
+    if (S0.putar) { clearInterval(S0.putar); S0.putar = null; }
+    else S0.putar = setInterval(() => { S0.bulan = S0.bulan % 12 + 1; $("bulanSel").value = S0.bulan; gambarPeta(); renderKartu(); }, 1300);
+    $("putarBtn").textContent = S0.putar ? t("jeda") : t("putar"); });
   map.on("click", e => pilihTitik(e.latlng.lat, e.latlng.lng, true));
-  $("bulanSel").addEventListener("input", e => { S0.bulan = +e.target.value; gambarPeta(); renderKartu(); });
+  $("bulanSel").addEventListener("input", e => { if (S0.putar) $("putarBtn").click(); S0.bulan = +e.target.value; gambarPeta(); renderKartu(); });
   $("frontChk").addEventListener("change", gambarPeta);
   $("tourBtn").addEventListener("click", () => tampilTour(0));
   $("tourLanjut").addEventListener("click", () => S0.tourStep < 2 ? tampilTour(S0.tourStep + 1) : tutupTour());
@@ -145,13 +204,19 @@ function tampilTour(i) {
 function tutupTour() { $("tour").hidden = true; simpanLokal("tourSelesai", "1"); }
 
 // titik
+function lautTerdekat(lat, lon) {
+  const {TT} = S0.D; let best = [lat, lon], d = Infinity;
+  TT.lat.forEach((la, i) => TT.lon.forEach((lo, j) => { if (!TT.laut[i][j] || TT.ueff[i][j] === null || TT.phi[i][3][j] === null) return;
+    const e = (la - lat) ** 2 + ((lo - lon) * Math.cos(lat * Math.PI / 180)) ** 2; if (e < d) { d = e; best = [la, lo]; } }));
+  return best;
+}
 function indeksTerdekat(arr, v) { let b = 0, d = Infinity; arr.forEach((x, i) => { const e = Math.abs(x - v); if (e < d) { d = e; b = i; } }); return b; }
 function pilihTitik(lat, lon, perbaruiUrl) {
   const {TT} = S0.D;
   const i = indeksTerdekat(TT.lat, lat), j = indeksTerdekat(TT.lon, lon);
   S0.titik = {lat, lon, i, j, laut: !!(TT.laut[i] && TT.laut[i][j])};
   if (S0.penanda) S0.map.removeLayer(S0.penanda);
-  S0.penanda = window.L.circleMarker([lat, lon], {radius: 8, color: W.mark, weight: 3, fillColor: "#fff", fillOpacity: 1, interactive: false}).addTo(S0.map);
+  S0.penanda = window.L.circleMarker([lat, lon], {radius: 9, color: W.mark, weight: 4, fillColor: W.navy, fillOpacity: 1, interactive: false}).addTo(S0.map);
   if (perbaruiUrl) history.replaceState(null, "", `#peta?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`);
   if (!$("tour").hidden && S0.tourStep === 2) tutupTour();
   renderKartu();
@@ -186,9 +251,11 @@ function renderKartu() {
        <button type="button" class="btn utama kecil" id="btnSim">${t("sim_titik")}</button>
        <button type="button" class="btn kecil" id="btnCsv">${t("unduh_csv")}</button>
        <button type="button" class="btn kecil" id="btnLink">${t("salin_link")}</button>
+       <button type="button" class="btn kecil" id="btnCetak">${t("cetak")}</button>
      </div>`;
   $("btnSim").onclick = () => { isiSimulasi(d.Q[d.m], d.Wn[d.m], d.u, d.h, 0); location.hash = "#simulasi"; };
   $("btnCsv").onclick = () => unduhCsv(p, d);
+  $("btnCetak").onclick = () => window.print();
   $("btnLink").onclick = async e => { const url = location.href.split("#")[0] + `#peta?lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}`;
     try { await navigator.clipboard.writeText(url); e.target.textContent = t("tersalin"); } catch (err) { prompt(t("salin_link"), url); } };
 }

@@ -35,11 +35,14 @@
   <div class="wrap">
     <h1 data-i18n="judul"></h1>
     <p class="jawab" id="jawab"></p>
+    <figure class="diagram"><div id="diagram"></div><figcaption id="diagramCap"></figcaption></figure>
     <figure class="strip"><div id="strip"></div><figcaption id="stripCap"></figcaption></figure>
     <div class="cta">
       <a class="btn utama" href="#peta" data-tab="peta" data-i18n="cta_peta"></a>
       <a class="btn" href="#faq" data-tab="faq" data-i18n="cta_faq"></a>
     </div>
+    <h2 data-i18n="peran_judul"></h2>
+    <div class="peran" id="peran"></div>
     <h2 data-i18n="ringkasan_judul"></h2>
     <div class="prose" id="ringkasan"></div>
   </div>
@@ -50,9 +53,11 @@
   <div class="petagrid">
     <aside class="petapanel">
       <p class="kecil" data-i18n="peta_intro"></p>
+      <label class="cari"><span data-i18n="cari_label"></span><input id="cariInput" list="kotaList" autocomplete="off"><datalist id="kotaList"></datalist></label>
       <fieldset class="lapisan" id="lapisanList"><legend data-i18n="pilih_lapisan"></legend></fieldset>
       <label class="bulan" id="bulanWrap"><span data-i18n="pilih_bulan"></span>
         <input type="range" id="bulanSel" min="1" max="12" value="4"><b id="bulanLbl"></b></label>
+      <button type="button" class="btn kecil putar" id="putarBtn"></button>
       <label class="cek"><input type="checkbox" id="frontChk"> <span data-i18n="garis_front"></span></label>
       <details class="arti" id="artiBox" open><summary data-i18n="apa_artinya"></summary><p id="artiTeks"></p><img id="legendImg" alt=""></details>
       <button type="button" class="btn kecil" id="tourBtn" data-i18n="panduan"></button>

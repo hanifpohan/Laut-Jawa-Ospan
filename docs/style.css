@@ -1,7 +1,7 @@
-/* Palet peta laut (chart navigasi): kertas chart, biru dangkal, biru dalam, magenta penanda */
+/* Palet biru-putih (nuansa Persib Bandung): biru utama, biru malam, putih; emas kecil untuk penanda */
 :root{
-  --paper:#F3F6F6; --ink:#14212B; --ink2:#4A5B66; --rule:#C9D3D6; --white:#fff;
-  --shoal:#9CC3CF; --shoal-tint:#E2EEF1; --deep:#1E4E66; --mark:#B0306A; --ochre:#B07A1F; --kelp:#2F6B4F;
+  --paper:#F3F7FD; --ink:#0B1B33; --ink2:#46546B; --rule:#CCD7E8; --white:#fff;
+  --shoal:#8DB2E8; --shoal-tint:#E3ECFA; --deep:#0A4AA6; --navy:#062A63; --mark:#D9960B; --ochre:#B07A1F; --kelp:#2F6B4F;
   --serif:"Source Serif 4",Georgia,serif; --sans:"Atkinson Hyperlegible",system-ui,sans-serif;
   --top:58px;
 }
@@ -9,20 +9,21 @@
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)}
 a{color:var(--deep)}
 :focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.topbar :focus-visible{outline-color:var(--white)}
 code{font-size:.92em;background:var(--shoal-tint);padding:0 4px;border-radius:3px}
 [hidden]{display:none!important}
 
 /* bilah atas */
-.topbar{position:sticky;top:0;z-index:2000;background:var(--white);border-bottom:1px solid var(--rule)}
+.topbar{position:sticky;top:0;z-index:2000;background:var(--deep);border-bottom:3px solid var(--navy)}
 .topbar-in{max-width:1400px;margin:0 auto;height:var(--top);display:flex;align-items:center;gap:24px;padding:0 24px}
-.brand{font:600 17px/1.2 var(--serif);color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand{font:600 17px/1.2 var(--serif);color:var(--white);text-decoration:none;white-space:nowrap}
 .tabs{display:flex;gap:2px;height:100%;overflow-x:auto;min-width:0;flex:1 1 auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
-.tabs a{display:flex;align-items:center;padding:0 14px;color:var(--ink2);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap;font-size:15px}
-.tabs a:hover{color:var(--ink)}
-.tabs a[aria-selected="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--mark)}
-.lang{margin-left:auto;flex:0 0 auto;display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
-.lang button{font:700 13px var(--sans);padding:6px 10px;border:0;background:var(--white);color:var(--ink2);cursor:pointer}
-.lang button[aria-pressed="true"]{background:var(--deep);color:var(--white)}
+.tabs a{display:flex;align-items:center;padding:0 14px;color:#C9DAF5;text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap;font-size:15px}
+.tabs a:hover{color:var(--white)}
+.tabs a[aria-selected="true"]{color:var(--white);font-weight:700;border-bottom-color:var(--white)}
+.lang{margin-left:auto;flex:0 0 auto;display:flex;border:1px solid #6F95D6;border-radius:4px;overflow:hidden}
+.lang button{font:700 13px var(--sans);padding:6px 10px;border:0;background:transparent;color:#C9DAF5;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--white);color:var(--deep)}
 
 .wrap{max-width:900px;margin:0 auto;padding:44px 24px 56px}
 .wrap.lebar{max-width:1180px}
@@ -37,7 +38,7 @@ figure{margin:16px 0 24px}
 figcaption{font:italic 14px/1.45 var(--serif);color:var(--ink2);margin-top:8px;max-width:56em}
 .btn{display:inline-block;font:700 15px var(--sans);padding:11px 18px;border-radius:4px;border:1px solid var(--deep);color:var(--deep);background:var(--white);text-decoration:none;cursor:pointer}
 .btn:hover{background:var(--shoal-tint)}
-.btn.utama{background:var(--deep);color:var(--white)}.btn.utama:hover{background:#163c50}
+.btn.utama{background:var(--deep);color:var(--white)}.btn.utama:hover{background:var(--navy)}
 .btn.kecil{font-size:13px;padding:6px 12px}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 8px}
 
@@ -115,7 +116,7 @@ table.data th,table.data td{padding:7px 10px 7px 0;border-bottom:1px solid var(-
 table.data th{color:var(--ink2);border-bottom:2px solid var(--ink)}
 td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .status{font-weight:700;white-space:nowrap}
-.status.cocok{color:var(--kelp)}.status.sebagian{color:var(--ochre)}.status.tidak{color:var(--mark)}
+.status.cocok{color:var(--kelp)}.status.sebagian{color:var(--ochre)}.status.tidak{color:#B3261E}
 .status::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:currentColor}
 .putusan{font:400 21px/1.45 var(--serif);max-width:38em;padding-left:18px;border-left:4px solid var(--mark)}
 .catatan{background:var(--shoal-tint);border-radius:4px;padding:14px 18px;max-width:56em}
@@ -142,3 +143,37 @@ footer .wrap{padding-top:18px;padding-bottom:28px}
   .wrap{padding:28px 18px 40px}
   .strip td{height:30px}
 }
+
+/* diagram penampang kolom air (Beranda) */
+.diagram{margin:8px 0 28px;background:var(--white);border:1px solid var(--rule);border-radius:6px;padding:14px 14px 6px}
+#diagram{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.diagram svg{width:100%;height:auto;display:block}
+@media (max-width:640px){#diagram{grid-template-columns:1fr}}
+.diagram text{font-family:var(--sans)}
+
+/* apa artinya untuk Anda */
+.peran{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:14px 0 10px}
+.peran article{background:var(--white);border-top:4px solid var(--deep)}
+.peran img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--shoal-tint)}
+.peran .isi{padding:12px 14px 14px}
+.peran h3{margin:0 0 6px}
+.peran p{margin:0;font-size:15px}
+.peran small{display:block;margin-top:10px;font-size:12px;color:var(--ink2)}
+.peran small a{color:var(--ink2)}
+
+/* peta: cari, putar, label kota */
+.cari{display:block;margin:0 0 12px}
+.cari span{display:block;font-weight:700;margin-bottom:4px}
+.cari input{width:100%;font:15px var(--sans);padding:8px 10px;border:1px solid var(--rule);border-radius:4px}
+.putar{margin-left:6px;padding:4px 10px!important}
+.kota-label{font:600 11px/1 var(--sans);color:var(--navy);white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.kota-label::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--navy);margin-right:4px;vertical-align:1px}
+
+@media (max-width:900px){.peran{grid-template-columns:1fr}}
+@media print{
+  .topbar,.petapanel,.petamap,footer,.kartu .aksi{display:none!important}
+  .petagrid{display:block;height:auto}.kartu{border:0;padding:0;font-size:13pt}
+  body{background:#fff}
+}
+
+.strip{overflow-x:auto}
