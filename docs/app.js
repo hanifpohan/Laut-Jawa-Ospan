@@ -35,6 +35,7 @@ const kelas = (phi, C) => phi === null ? null : phi < C.PHI_KELAS[0] ? 0 : phi <
 Promise.all(["ringkasan","seri","peta_layer","garis","stasiun","konstanta","prediksi_proposal","datasets","titik","srgi","lagkorelasi","skenario","skenario_peta","peta_stats"].map(n => get(`data/${n}.json`)))
 .then(([R, S, L, G, ST, C, P, D, TT, SR, LK, SK, SKP, PS]) => {
   R._rasio = Math.round(R.phi_timur_apr / R.phi_barat_apr);
+  R._nStasiun = ST.length + SR.length; R._hariSrgi = Math.max(...SR.map(s => s.jam_valid)) / 24;
   S0.D = {R, S, L, G, ST, C, P, D, TT, SR, LK, SK, SKP, PS};
   const qs = new URLSearchParams(location.search);
   S0.lang = qs.get("lang") === "en" || (!qs.get("lang") && bacaLokal("lang") === "en") ? "en" : "id";
@@ -46,7 +47,7 @@ Promise.all(["ringkasan","seri","peta_layer","garis","stasiun","konstanta","pred
 function gantiBahasa(lang) {
   S0.lang = lang; simpanLokal("lang", lang); document.documentElement.lang = lang;
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
-  document.querySelectorAll("[data-i18n]").forEach(el => { const v = t(el.dataset.i18n); if (typeof v === "string") el.textContent = v; });
+  document.querySelectorAll("[data-i18n]").forEach(el => { const v = t(el.dataset.i18n); if (typeof v === "string") { if (el.hasAttribute("data-i18n-html")) el.innerHTML = v; else el.textContent = v; } });
   document.title = t("judul");
   $("cariInput").placeholder = t("cari_ph"); $("putarBtn").textContent = S0.putar ? t("jeda") : t("putar");
   renderBeranda(); renderFaq(); renderLapisan(); gambarPeta(); renderKartu(); renderSimulasi();
@@ -371,7 +372,7 @@ const TX = {
        tabel_cat: km => `Fase Greenwich (UTC). TPXO diambil di titik laut terdekat, ${km} km dari stasiun.`,
        seri: ["Pengamatan per jam", "Prediksi harmonik", "Residu", "Residu terfilter 25 jam"], yts: "Muka laut relatif (m)",
        pred_cat: "Prediksi awal tim disusun dari teori sebelum data diolah (dikunci 2 Desember 2026) dan tidak diubah. Kolom hasil dihitung dari data. Nomor dalam kurung merujuk ke daftar referensi di bagian akhir.",
-       pred_h: ["Topik", "Prediksi awal", "Dasar teori", "Hasil dari data", "Status"], status: {"cocok": "cocok", "sebagian": "sebagian", "tidak cocok": "tidak cocok"},
+       pred_h: ["Topik", "Prediksi awal", "Dasar teori", "Hasil dari data", "Selisih dan penjelasan", "Status"], status: {"cocok": "cocok", "sebagian": "sebagian", "tidak cocok": "tidak cocok"},
        cap: ["φ menurut kedalaman: perairan 60–100 m berlapis sepanjang tahun; perairan < 20 m hampir selalu teraduk.",
              "Suku budget φ rata-rata domain: pemanasan hanya mengalahkan pengadukan pada masa peralihan.",
              "Sumbangan suhu dan salinitas pada φ: sekitar separuh lapisan berasal dari air tawar."],
@@ -382,7 +383,7 @@ const TX = {
        tabel_cat: km => `Greenwich phase (UTC). TPXO taken at the nearest sea point, ${km} km from the station.`,
        seri: ["Hourly observation", "Harmonic prediction", "Residual", "25-hour filtered residual"], yts: "Relative sea level (m)",
        pred_cat: "The team's initial predictions were derived from theory before any data were processed (locked on 2 December 2026) and were not changed. The result column is computed from data. Numbers in brackets refer to the reference list at the end.",
-       pred_h: ["Topic", "Initial prediction", "Theoretical basis", "Result from data", "Status"], status: {"cocok": "match", "sebagian": "partial", "tidak cocok": "no match"},
+       pred_h: ["Topic", "Initial prediction", "Theoretical basis", "Result from data", "Difference and explanation", "Status"], status: {"cocok": "match", "sebagian": "partial", "tidak cocok": "no match"},
        cap: ["φ by depth: 60–100 m water is layered all year; < 20 m water is almost always mixed.",
              "φ budget terms, domain mean: heating beats mixing only in the transition months.",
              "Temperature and salinity contributions to φ: about half of the layering comes from fresh water."],
@@ -445,8 +446,8 @@ function renderTeknis() {
   // validasi SRGI sisi Kalimantan
   const SR = S0.D.SR;
   $("srgiIntro").textContent = id
-    ? "Data 1 menit dari SRGI BIG hanya tersedia sekitar 2,3 hari, terlalu pendek untuk analisis harmonik. Karena itu pengamatan per jam dibandingkan langsung dengan prediksi TPXO10-atlas-v2 di titik laut terdekat (M2, S2, K1, O1, ditambah P1, K2, N2, Q1 yang disimpulkan dari rasio setimbang). Rata-rata kedua deret dibuang karena datumnya berbeda. Waktu file SRGI dianggap UTC, sesuai tampilan web SRGI; pada 4 dari 5 stasiun pergeseran 0 jam memang memberi selisih terkecil."
-    : "SRGI BIG 1-minute data cover only about 2.3 days, too short for harmonic analysis. Hourly observations are therefore compared directly with TPXO10-atlas-v2 predictions at the nearest sea point (M2, S2, K1, O1, plus P1, K2, N2, Q1 inferred from equilibrium ratios). The mean of both series is removed because the datums differ. SRGI file times are taken as UTC, as shown on the SRGI website; at 4 of 5 stations a 0-hour shift indeed gives the smallest difference.";
+    ? `Data 1 menit dari SRGI BIG hanya tersedia sekitar ${fmt(S0.D.R._hariSrgi, 1)} hari, terlalu pendek untuk analisis harmonik. Karena itu pengamatan per jam dibandingkan langsung dengan prediksi TPXO10-atlas-v2 di titik laut terdekat (M2, S2, K1, O1, ditambah P1, K2, N2, Q1 yang disimpulkan dari rasio setimbang). Rata-rata kedua deret dibuang karena datumnya berbeda. Waktu file SRGI dianggap UTC, sesuai tampilan web SRGI; pada 4 dari 5 stasiun pergeseran 0 jam memang memberi selisih terkecil.`
+    : `SRGI BIG 1-minute data cover only about ${fmt(S0.D.R._hariSrgi, 1)} days, too short for harmonic analysis. Hourly observations are therefore compared directly with TPXO10-atlas-v2 predictions at the nearest sea point (M2, S2, K1, O1, plus P1, K2, N2, Q1 inferred from equilibrium ratios). The mean of both series is removed because the datums differ. SRGI file times are taken as UTC, as shown on the SRGI website; at 4 of 5 stations a 0-hour shift indeed gives the smallest difference.`;
   const tlt = SR.map(s => s.telat_menit), rtg = SR.map(s => Math.round(100 * (1 - s.tunggang_tpxo / s.tunggang_obs)));
   S0.srgiRingkas = {tmin: Math.min(...tlt), tmax: Math.max(...tlt), gmin: Math.min(...rtg), gmax: Math.max(...rtg)};
   const hs = id ? ["Stasiun", "Sensor", "Jam data", "Jarak ke titik TPXO (km)", "Simpangan baku pengamatan (cm)", "RMSE (cm)", "Korelasi", "Rasio simpangan TPXO/pengamatan", "RMSE hanya 4 komponen (cm)", "Beda waktu TPXO (menit; + terlambat)", "Tunggang pengamatan / TPXO (m)", "Formzahl TPXO"]
@@ -467,7 +468,7 @@ function renderTeknis() {
     bulan_berlapis: `Puncak φ pada ${R.phi_maks_bulan} (${fmt(R.phi_maks)} J/m³) dan ${R.phi_maks2_bulan} (${fmt(R.phi_maks2)}). Pemanasan melebihi pengadukan pada ${R.bulan_panas_menang.join(", ")}.`,
     laju_phi: `Kenaikan φ di GLORYS paling cepat hanya +${fmt(R.dphi_glorys_maks)} J/m³ per bulan; budget 1-D dengan arus TPXO memberi +${fmt(R.dphi_pred_maks)}.`,
     phi_monsun: `φ rata-rata tidak pernah nol (terendah ${fmt(R.phi_min)} J/m³ pada ${R.phi_min_bulan}). Agustus: perairan 60–100 m ${fmt(R.phi_dalam_agu)} J/m³, perairan < 20 m ${fmt(R.phi_dangkal_agu)}.`,
-    pasut_vs_angin: `Pasut ${fmt(R.pasut_rata)} vs angin ${fmt(R.angin_min)}–${fmt(R.angin_maks)} (×10⁻⁶ W/m³). Angin tetap menang; saat peralihan pasut mencapai ${R.rasio_pasut_angin_peralihan}% angin.`,
+    pasut_vs_angin: `Pasut ${fmt(R.pasut_rata * 2.63, 0)} vs angin ${fmt(R.angin_min * 2.63, 0)}–${fmt(R.angin_maks * 2.63, 0)} J/m³ per bulan (${fmt(R.pasut_rata)} vs ${fmt(R.angin_min)}–${fmt(R.angin_maks)} ×10⁻⁶ W/m³). Angin tetap menang; saat peralihan pasut mencapai ${R.rasio_pasut_angin_peralihan}% angin.`,
     ueff: `U_eff median ${fmt(R.ueff_median, 2)} m/s dari TPXO10-atlas-v2 (M2, S2, K1, O1), sekitar ${fmt(R.ueff_median / .1, 1)} kali prediksi.`,
     teraduk_pasut: `${R.persen_teraduk_pasut}% luas teraduk pasut (${R.persen_teraduk_25}–${R.persen_teraduk_30}% untuk batas 2,5–3,0), di selat dan pantai dangkal.`,
     phi_wilayah: `April: barat ${fmt(R.phi_barat_apr)}, timur ${fmt(R.phi_timur_apr)} J/m³; perairan 60–100 m ${fmt(R.phi_dalam_apr)} vs < 20 m ${fmt(R.phi_dangkal_apr)}.`,
@@ -478,7 +479,7 @@ function renderTeknis() {
     bulan_berlapis: `φ peaks in ${nb(R.phi_maks_bulan)} (${fmt(R.phi_maks)} J/m³) and ${nb(R.phi_maks2_bulan)} (${fmt(R.phi_maks2)}). Heating exceeds mixing in ${R.bulan_panas_menang.map(nb).join(", ")}.`,
     laju_phi: `φ in GLORYS rises at most +${fmt(R.dphi_glorys_maks)} J/m³ per month; the 1-D budget with TPXO currents gives +${fmt(R.dphi_pred_maks)}.`,
     phi_monsun: `Mean φ is never zero (lowest ${fmt(R.phi_min)} J/m³ in ${nb(R.phi_min_bulan)}). August: 60–100 m water ${fmt(R.phi_dalam_agu)} J/m³, < 20 m water ${fmt(R.phi_dangkal_agu)}.`,
-    pasut_vs_angin: `Tide ${fmt(R.pasut_rata)} vs wind ${fmt(R.angin_min)}–${fmt(R.angin_maks)} (×10⁻⁶ W/m³). Wind still dominates; in transition months tidal mixing reaches ${R.rasio_pasut_angin_peralihan}% of wind.`,
+    pasut_vs_angin: `Tide ${fmt(R.pasut_rata * 2.63, 0)} vs wind ${fmt(R.angin_min * 2.63, 0)}–${fmt(R.angin_maks * 2.63, 0)} J/m³ per month (${fmt(R.pasut_rata)} vs ${fmt(R.angin_min)}–${fmt(R.angin_maks)} ×10⁻⁶ W/m³). Wind still dominates; in transition months tidal mixing reaches ${R.rasio_pasut_angin_peralihan}% of wind.`,
     ueff: `Median U_eff ${fmt(R.ueff_median, 2)} m/s from TPXO10-atlas-v2 (M2, S2, K1, O1), about ${fmt(R.ueff_median / .1, 1)} times the prediction.`,
     teraduk_pasut: `${R.persen_teraduk_pasut}% of the area is tidally mixed (${R.persen_teraduk_25}–${R.persen_teraduk_30}% for thresholds 2.5–3.0), in straits and shallow coasts.`,
     phi_wilayah: `April: west ${fmt(R.phi_barat_apr)}, east ${fmt(R.phi_timur_apr)} J/m³; 60–100 m water ${fmt(R.phi_dalam_apr)} vs < 20 m ${fmt(R.phi_dangkal_apr)}.`,
@@ -493,11 +494,36 @@ function renderTeknis() {
     "cotidal": "K1 > M2 (Formzahl > 1.5) over most of the Java Sea; weak rotation (R ≈ 1,500 km)",
     "ekman": "East wind (July) → ~3.1 m²/s southward transport, raising sea level on the north Java coast"};
   $("prediksiCatatan").textContent = x.pred_cat;
+  // selisih prediksi vs data dan penjelasannya (angka dari ringkasan.json dan seri.json)
+  const fS = x => fmt(x, 1), bS = Math.max(...kar.barat.phi_S), tS = Math.max(...kar.timur.phi_S), mEk = Math.max(...ek.M_ke_selatan_m2s);
+  const pasutPct0 = 100 * R.pasut_rata / R.angin_maks, Rkm = Math.sqrt(9.81 * 40) / (2 * 7.292e-5 * Math.sin(5 * Math.PI / 180)) / 1000;
+  const SEL = id ? {
+    "H2-bulan": `Tidak ada selisih: puncak ${T.id.bulanDari(R.phi_maks_bulan)} dan ${T.id.bulanDari(R.phi_maks2_bulan)}, sesuai prediksi. Angin peralihan memang paling lemah, sehingga pemanasan menang.`,
+    "H2-laju": `GLORYS ${fS(R.dphi_glorys_maks)} J/m³ per bulan, sekitar ${fmt(37 / R.dphi_glorys_maks, 0)}× lebih lambat dari prediksi (nilai tengah 37). Prediksi hanya memakai pemanasan; pengadukan angin dan pasut, aliran horizontal, dan air tawar memperlambat perubahan. Budget 1-D lengkap memberi ${fS(R.dphi_pred_maks)}, masih lebih cepat dari GLORYS.`,
+    "monsun-nol": `Prediksi φ ≈ 0, data terendah ${fS(R.phi_min)} J/m³ (rata-rata) dan ${fS(R.phi_dalam_agu)} J/m³ di perairan 60–100 m. Lapisan salinitas dan perairan dalam bertahan; teori satu dimensi tidak memuat suku horizontal yang menjaganya.`,
+    "H1": `Arah benar (angin menang), tetapi pasut bukan dua orde lebih kecil: ${fmt(pasutPct0, 0)}–${R.rasio_pasut_angin_peralihan}% dari angin, sekitar satu orde. Penyebabnya arus pasut ternyata ${fmt(R.ueff_median / 0.1, 1)}× lebih besar dari asumsi (pengadukan ∝ U³).`,
+    "U": `Data ${fmt(R.ueff_median, 2)} m/s, ${fmt(R.ueff_median / 0.1, 1)}× prediksi; pengadukan pasut sekitar ${fmt((R.ueff_median / 0.1) ** 3, 0)}× dugaan awal. Asumsi orde besar terlalu kecil: arus diurnal (K1, O1) di Laut Jawa cukup kuat.`,
+    "Ukrit": `Sesuai: hanya ${R.persen_teraduk_pasut}% luas teraduk pasut, di selat dan pantai dangkal. Namun front tidak tampak di gradien SST karena lapisan di Laut Jawa banyak ditentukan salinitas.`,
+    "H3": `Sesuai: April timur ${fS(R.phi_timur_apr)} vs barat ${fS(R.phi_barat_apr)} J/m³ (sekitar ${fmt(R.phi_timur_apr / R.phi_barat_apr, 0)}×); perairan 60–100 m ${fS(R.phi_dalam_apr)} vs < 20 m ${fS(R.phi_dangkal_apr)}. Pengadukan sebanding 1/h, jadi perairan dalam lebih sulit diaduk.`,
+    "H4": `Sebagian: φ salinitas barat paling tinggi ${fS(bS)} J/m³ (prediksi ~28), tetapi yang terbesar justru di timur, ${fS(tS)} J/m³. Air tawar tidak hanya dari Karimata; air sungai dan hujan, serta adveksi ke timur, ikut menentukan.`,
+    "cotidal": `Sesuai: ${R.persen_diurnal}% luas Formzahl > 1,5; jari-jari Rossby untuk h = 40 m di 5° LS sekitar ${fmt(Rkm, 0)} km (prediksi ~1.500 km), jauh lebih lebar dari Laut Jawa.`,
+    "ekman": `Arah benar, besaran lebih kecil: transpor ke selatan terbesar ${fmt(mEk, 2)} m²/s, sekitar ${fmt(mEk / 3.1, 1)}× prediksi 3,1. Prediksi memakai angin puncak; data angin bulanan merata-ratakan angin kencang dan lemah.`
+  } : {
+    "H2-bulan": `No difference: peaks in ${T.en.bulanDari(R.phi_maks_bulan)} and ${T.en.bulanDari(R.phi_maks2_bulan)}, as predicted. Transition winds are indeed weakest, so heating wins.`,
+    "H2-laju": `GLORYS gives ${fS(R.dphi_glorys_maks)} J/m³ per month, about ${fmt(37 / R.dphi_glorys_maks, 0)}× slower than predicted (midpoint 37). The prediction used heating only; wind and tidal mixing, horizontal flow, and fresh water slow the change. The full 1-D budget gives ${fS(R.dphi_pred_maks)}, still faster than GLORYS.`,
+    "monsun-nol": `Predicted φ ≈ 0; lowest data ${fS(R.phi_min)} J/m³ (mean) and ${fS(R.phi_dalam_agu)} J/m³ in 60–100 m water. Salinity layering and deep water persist; one-dimensional theory lacks the horizontal terms that maintain them.`,
+    "H1": `Direction right (wind wins), but tides are not two orders smaller: ${fmt(pasutPct0, 0)}–${R.rasio_pasut_angin_peralihan}% of wind, about one order. Tidal currents turned out ${fmt(R.ueff_median / 0.1, 1)}× larger than assumed (mixing ∝ U³).`,
+    "U": `Data ${fmt(R.ueff_median, 2)} m/s, ${fmt(R.ueff_median / 0.1, 1)}× the prediction; tidal mixing about ${fmt((R.ueff_median / 0.1) ** 3, 0)}× the initial guess. The order-of-magnitude assumption was too small: diurnal currents (K1, O1) are fairly strong.`,
+    "Ukrit": `Matches: only ${R.persen_teraduk_pasut}% of the area is tidally mixed, in straits and shallow coasts. Fronts are not visible in SST gradients because salinity dominates layering here.`,
+    "H3": `Matches: April east ${fS(R.phi_timur_apr)} vs west ${fS(R.phi_barat_apr)} J/m³ (about ${fmt(R.phi_timur_apr / R.phi_barat_apr, 0)}×); 60–100 m water ${fS(R.phi_dalam_apr)} vs < 20 m ${fS(R.phi_dangkal_apr)}. Mixing scales with 1/h, so deep water is harder to mix.`,
+    "H4": `Partly: western salinity φ peaks at ${fS(bS)} J/m³ (predicted ~28), but the largest is in the east, ${fS(tS)} J/m³. Fresh water comes not only via Karimata; rivers, rain, and eastward advection matter too.`,
+    "cotidal": `Matches: ${R.persen_diurnal}% of the area has Formzahl > 1.5; the Rossby radius for h = 40 m at 5° S is about ${fmt(Rkm, 0)} km (predicted ~1,500 km), far wider than the Java Sea.`,
+    "ekman": `Direction right, magnitude smaller: largest southward transport ${fmt(mEk, 2)} m²/s, about ${fmt(mEk / 3.1, 1)}× the predicted 3.1. The prediction used peak wind; monthly data average strong and weak winds.`};
   $("prediksiTabel").innerHTML = `<table class="data"><tr>${x.pred_h.map(h => `<th>${h}</th>`).join("")}</tr>` + P.butir.map(b => {
     const cls = b.status.startsWith("tidak") ? "tidak" : b.status;
     const hip = TOPIK[b.hipotesis] ? TOPIK[b.hipotesis][id ? 0 : 1] : b.hipotesis;
     const ds = DASAR[b.id] || ["", "", []];
-    return `<tr><td>${hip}</td><td>${id ? b.prediksi : PRED_EN[b.id]}</td><td>${ds[id ? 0 : 1]} ${ds[2].map(k => `[${REF_NO(k)}]`).join("")}</td><td>${H[b.hasil]}</td><td><span class="status ${cls}">${x.status[b.status]}</span></td></tr>`; }).join("") + "</table>";
+    return `<tr><td>${hip}</td><td>${id ? b.prediksi : PRED_EN[b.id]}</td><td>${ds[id ? 0 : 1]} ${ds[2].map(k => `[${REF_NO(k)}]`).join("")}</td><td>${H[b.hasil]}</td><td>${SEL[b.id] || ""}</td><td><span class="status ${cls}">${x.status[b.status]}</span></td></tr>`; }).join("") + "</table>";
   // uji klaim
   $("putusan").innerHTML = id ? `Klaim <b>benar sebagian</b>. Laut Jawa teraduk penuh hanya di perairan dangkal (&lt; 20 m: φ ${fmt(R.phi_dangkal_agu)}–${fmt(R.phi_dangkal_apr)} J/m³). Perairan 60–100 m berlapis sepanjang tahun (${fmt(R.phi_dalam_agu)}–${fmt(R.phi_dalam_apr)} J/m³), paling kuat pada ${t("bulanDari")(R.phi_maks_bulan)} dan ${t("bulanDari")(R.phi_maks2_bulan)}.`
     : `The claim is <b>partly true</b>. The Java Sea is fully mixed only in shallow water (&lt; 20 m: φ ${fmt(R.phi_dangkal_agu)}–${fmt(R.phi_dangkal_apr)} J/m³). Water 60–100 m deep is layered all year (${fmt(R.phi_dalam_agu)}–${fmt(R.phi_dalam_apr)} J/m³), strongest in ${t("bulanDari")(R.phi_maks_bulan)} and ${t("bulanDari")(R.phi_maks2_bulan)}.`;
@@ -505,10 +531,12 @@ function renderTeknis() {
   Plotly.react("bukti1", Object.values(S.phi_kedalaman).map((y, i) => ({x: BLN, y, name: t("kedalaman")[i], mode: "lines+markers", line: {color: warnaH[i], width: 2}, marker: {size: 5}})),
     LAY({yaxis: {title: "φ (J/m³)", gridcolor: GRID}}), PLOT);
   const b = S.budget.domain;
-  Plotly.react("bukti2", [{x: BLN, y: b.pemanasan, name: x.leg2[0], type: "bar", marker: {color: W.ochre}},
-    {x: BLN, y: b.angin.map(v => -v), name: x.leg2[1], type: "bar", marker: {color: W.deep}},
-    {x: BLN, y: b.pasut.map(v => -v), name: x.leg2[2], type: "bar", marker: {color: W.shoal}}],
-    LAY({barmode: "relative", yaxis: {title: "10⁻⁶ W/m³", gridcolor: GRID, zerolinecolor: W.ink}}), PLOT);
+  // suku budget di data dalam 1e-6 W/m³; dikali 2,63 (detik per bulan / 1e6) menjadi J/m³ per bulan, sama dengan ringkasan teknis
+  const PER_BULAN = 2.63;
+  Plotly.react("bukti2", [{x: BLN, y: b.pemanasan.map(v => v * PER_BULAN), name: x.leg2[0], type: "bar", marker: {color: W.ochre}},
+    {x: BLN, y: b.angin.map(v => -v * PER_BULAN), name: x.leg2[1], type: "bar", marker: {color: W.deep}},
+    {x: BLN, y: b.pasut.map(v => -v * PER_BULAN), name: x.leg2[2], type: "bar", marker: {color: W.shoal}}],
+    LAY({barmode: "relative", yaxis: {title: id ? "J/m³ per bulan" : "J/m³ per month", gridcolor: GRID, zerolinecolor: W.ink}}), PLOT);
   Plotly.react("bukti3", [{x: BLN, y: S.phi_clim.phi_T, name: x.leg3[0], type: "bar", marker: {color: W.ochre}},
     {x: BLN, y: S.phi_clim.phi_S, name: x.leg3[1], type: "bar", marker: {color: W.deep}}],
     LAY({barmode: "stack", yaxis: {title: id ? "φ rata-rata domain (J/m³)" : "Domain-mean φ (J/m³)", gridcolor: GRID}}), PLOT);
@@ -753,11 +781,11 @@ function jelasPeta(k, m) {
     const st = PS.net[i];
     return id ? `<p>Menurut teori sederhana, pada ${bl} lapisan cenderung menguat di ${B(st.pct_positif, 0, "%")} wilayah (pemanasan lebih kuat daripada pengadukan) dan melemah di sisanya.</p>
       <p>${st.pct_positif > 50 ? "Ini masa ketika laut cenderung membentuk lapisan." : "Pengadukan oleh angin dan pasut lebih dominan bulan ini."}</p>` +
-      ilmiah(`<p>dφ/dt = αgQ/(2c<sub>p</sub>) − δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h − εkρ(4/3π)Û³/h [${REF_NO("SS12")}]. Rata-rata wilayah kajian pada ${bl}: pemanasan ${B(b.pemanasan[i], 1)}, angin −${B(b.angin[i], 1)}, pasut −${B(b.pasut[i], 1)} (×10⁻⁶ W/m³).</p>
+      ilmiah(`<p>dφ/dt = αgQ/(2c<sub>p</sub>) − δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h − εkρ(4/3π)Û³/h [${REF_NO("SS12")}]. Rata-rata wilayah kajian pada ${bl}: pemanasan ${B(b.pemanasan[i] * 2.63, 0)}, angin −${B(b.angin[i] * 2.63, 0)}, pasut −${B(b.pasut[i] * 2.63, 0)} J/m³ per bulan (dari laju ×10⁻⁶ W/m³ dikali 2,63).</p>
       <p>Teori satu dimensi ini melebih-lebihkan perubahan: kenaikan φ menurut teori sampai ${B(R.dphi_pred_maks, 1)} J/m³ per bulan, sedangkan di model laut GLORYS hanya ${B(R.dphi_glorys_maks, 1)}. Aliran horizontal dan air tawar, yang tidak ada dalam teori ini, ikut menentukan.</p>`)
       : `<p>According to simple theory, in ${bl} layering tends to strengthen over ${B(st.pct_positif, 0, "%")} of the area (heating beats mixing) and weaken elsewhere.</p>
       <p>${st.pct_positif > 50 ? "This is a period when the sea tends to build layers." : "Wind and tidal mixing dominate this month."}</p>` +
-      ilmiah(`<p>dφ/dt = αgQ/(2c<sub>p</sub>) − δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h − εkρ(4/3π)Û³/h [${REF_NO("SS12")}]. Study-area means in ${bl}: heating ${B(b.pemanasan[i], 1)}, wind −${B(b.angin[i], 1)}, tide −${B(b.pasut[i], 1)} (×10⁻⁶ W/m³).</p>
+      ilmiah(`<p>dφ/dt = αgQ/(2c<sub>p</sub>) − δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h − εkρ(4/3π)Û³/h [${REF_NO("SS12")}]. Study-area means in ${bl}: heating ${B(b.pemanasan[i] * 2.63, 0)}, wind −${B(b.angin[i] * 2.63, 0)}, tide −${B(b.pasut[i] * 2.63, 0)} J/m³ per month (rates in ×10⁻⁶ W/m³ times 2.63).</p>
       <p>This one-dimensional theory overstates change: it predicts φ rising up to ${B(R.dphi_pred_maks, 1)} J/m³ per month, while the GLORYS ocean model shows only ${B(R.dphi_glorys_maks, 1)}. Horizontal flow and fresh water, absent from this theory, also matter.</p>`);
   }
   if (k === "sss") {
@@ -837,11 +865,11 @@ function jelasSken(key) {
   const kecil = Math.abs(st.rata) < 2, fn = el ? "El Niño" : "La Niña";
   const waktu = id ? (+jd ? `${jd} bulan setelah ${fn}` : `Selama ${fn}`) : (+jd ? `${jd} months after ${fn}` : `During ${fn}`);
   return id ? `<p>${waktu}, ${ms === "semua" ? "" : "pada "}${mus}, lapisan air rata-rata <span class="angka">${sgn(st.rata)} J/m³</span> dibanding normal${st.rata > 0 ? " (lebih kuat)" : " (lebih lemah)"}. ${B(st.pct_positif, 0, "%")} wilayah menguat; perubahan terbesar di bagian ${wn[u[0]]} (${sgn(u[1])} J/m³).</p>
-      <p>${kecil ? "Bedanya kecil dibanding perubahan musiman (sekitar 50 J/m³)." : "Bedanya cukup terasa, walau tetap lebih kecil dari perubahan musiman (sekitar 50 J/m³)."} ${el ? "Saat El Niño, awan di atas Indonesia cenderung berkurang sehingga lebih banyak panas matahari masuk ke laut" : "Saat La Niña, awan dan hujan cenderung bertambah sehingga panas yang masuk ke laut berkurang"} (rata-rata ${sgn(q)} W/m²).</p>` +
+      <p>${kecil ? `Bedanya kecil dibanding perubahan musiman (sekitar ${fmt(SK.phi_dalam_rentang_musiman, 0)} J/m³).` : `Bedanya cukup terasa, walau tetap lebih kecil dari perubahan musiman (sekitar ${fmt(SK.phi_dalam_rentang_musiman, 0)} J/m³).`} ${el ? "Saat El Niño, awan di atas Indonesia cenderung berkurang sehingga lebih banyak panas matahari masuk ke laut" : "Saat La Niña, awan dan hujan cenderung bertambah sehingga panas yang masuk ke laut berkurang"} (rata-rata ${sgn(q)} W/m²).</p>` +
     ilmiah(`<p>Peta ini rata-rata anomali φ (nilai bulan itu dikurangi rata-rata bulan yang sama 2015–2024) pada ${B(n, 0)} bulan ketika fase ENSO ${+jd ? `${jd} bulan sebelumnya` : "pada bulan itu"} adalah ${fn} (ONI ${el ? "≥ +0,5" : "≤ −0,5"} °C selama ≥ 5 musim) [${REF_NO("CPC")}]. Hanya ${B(st.pct_kuat, 0, "%")} wilayah berubah lebih dari 5 J/m³. Nilai terbesar ${sgn(st.maks.nilai)} dekat ${kotaDekat(st.maks.lat, st.maks.lon)}, terkecil ${sgn(st.min.nilai)} dekat ${kotaDekat(st.min.lat, st.min.lon)}.</p>
       ${n < 6 ? "<p><b>Perhatian:</b> jumlah bulannya sedikit, jadi pola ini mudah dipengaruhi satu kejadian saja.</p>" : ""}`)
     : `<p>${waktu}, ${ms === "semua" ? "" : "in "}${mus}, layering averages <span class="angka">${sgn(st.rata)} J/m³</span> relative to normal${st.rata > 0 ? " (stronger)" : " (weaker)"}. ${B(st.pct_positif, 0, "%")} of the area strengthens; the largest change is in the ${wn[u[0]]} (${sgn(u[1])} J/m³).</p>
-      <p>${kecil ? "The difference is small compared with the seasonal change (about 50 J/m³)." : "The difference is noticeable, though still smaller than the seasonal change (about 50 J/m³)."} ${el ? "During El Niño, cloud over Indonesia tends to decrease, so more solar heat enters the sea" : "During La Niña, cloud and rain tend to increase, so less heat enters the sea"} (mean ${sgn(q)} W/m²).</p>` +
+      <p>${kecil ? `The difference is small compared with the seasonal change (about ${fmt(SK.phi_dalam_rentang_musiman, 0)} J/m³).` : `The difference is noticeable, though still smaller than the seasonal change (about ${fmt(SK.phi_dalam_rentang_musiman, 0)} J/m³).`} ${el ? "During El Niño, cloud over Indonesia tends to decrease, so more solar heat enters the sea" : "During La Niña, cloud and rain tend to increase, so less heat enters the sea"} (mean ${sgn(q)} W/m²).</p>` +
     ilmiah(`<p>This map is the mean φ anomaly (the month's value minus the 2015–2024 mean for that month) over ${B(n, 0)} months when the ENSO phase ${+jd ? `${jd} months earlier` : "in that month"} was ${fn} (ONI ${el ? "≥ +0.5" : "≤ −0.5"} °C for ≥ 5 seasons) [${REF_NO("CPC")}]. Only ${B(st.pct_kuat, 0, "%")} of the area changes by more than 5 J/m³. Largest ${sgn(st.maks.nilai)} near ${kotaDekat(st.maks.lat, st.maks.lon)}, smallest ${sgn(st.min.nilai)} near ${kotaDekat(st.min.lat, st.min.lon)}.</p>
       ${n < 6 ? "<p><b>Caution:</b> few months are averaged, so one event can dominate the pattern.</p>" : ""}`);
 }

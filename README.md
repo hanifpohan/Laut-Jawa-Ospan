@@ -4,12 +4,15 @@ Tugas Besar OSPAN (Oseanografi Pantai) · Kelompok 18 · Kasus D. Mixing regiona
 **Klaim yang diuji:** "Laut Jawa yang dangkal selalu teraduk penuh sepanjang tahun."
 **Domain:** 106–115° BT, 3–7° LS · **Periode:** 2015–2024
 
+**Dashboard:** https://hanifpohan.github.io/Laut-Jawa-Ospan/ · **Ringkasan teknis (PDF):** [report/ringkasan_teknis_kelompok18.pdf](report/ringkasan_teknis_kelompok18.pdf)
+
 ## Alur
 ```
 01_download/   skrip unduh  ->  data_raw/      (tidak di-commit, besar)
 02_process/    skrip olah   ->  data_derived/  (kecil, di-commit)
 docs/          dashboard GitHub Pages, membaca data_derived/
-report/        proposal H3 + ringkasan teknis
+report/        proposal H3 + ringkasan teknis (report/ringkasan_teknis_kelompok18.pdf)
+figures/       Gambar 1–3 ringkasan teknis (dari 02_process/p8_gambar_ringkasan.py)
 ```
 
 ## Langkah 1 · Siapkan Python (sekali)
@@ -42,6 +45,7 @@ Isi `DATA.md` setiap selesai mengunduh.
 | + | T3 | Peran air Karimata: transpor & salinitas | `p6_karimata.py` |
 | + | T1 | Validasi pasut SRGI BIG (Cirebon + sisi Kalimantan, 7–9 Des 2026) | `p1c_srgi_validasi.py` |
 | + | T3 | Skenario tambahan: El Niño/La Niña (komposit, korelasi berjeda, peta) | `p7_skenario_enso.py` |
+| + | – | Gambar 1–3 ringkasan teknis (PDF di `report/`) | `p8_gambar_ringkasan.py` |
 | + | T2 | Lag-korelasi residu muka laut antarstasiun | `03_dashboard/build_dashboard_data.py` (bagian lag-korelasi) |
 
 ## Urutan menjalankan ulang
@@ -56,6 +60,7 @@ python 02_process/p5_ekman_mukalaut.py
 python 02_process/p6_karimata.py
 python 02_process/p1c_srgi_validasi.py
 python 02_process/p7_skenario_enso.py
+python 02_process/p8_gambar_ringkasan.py
 python 03_dashboard/build_dashboard_data.py
 ```
 Dashboard: `docs/index.html` (GitHub Pages, folder `/docs`).

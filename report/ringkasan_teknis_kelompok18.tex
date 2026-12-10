@@ -1,0 +1,187 @@
+% Ringkasan teknis Kelompok 18 (OSPAN). Kompilasi: xelatex ringkasan_teknis_kelompok18.tex (dua kali), dari folder report/.
+\documentclass[11pt,a4paper]{article}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage[no-math]{fontspec}
+\setmainfont{TeX Gyre Termes}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{float}
+\graphicspath{{./}{../figures/}}  % gambar dari 02_process/p8_gambar_ringkasan.py
+\usepackage{array,tabularx}
+\usepackage[font=normalsize,labelsep=period,skip=4pt]{caption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\urlstyle{same}
+
+\setstretch{1.2}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\captionsetup[table]{position=top}
+\captionsetup{labelfont=normalfont}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\arraystretch}{1.15}
+\titleformat{\section}{\normalfont\normalsize}{}{0pt}{}
+\titlespacing*{\section}{0pt}{8pt}{2pt}
+\pagestyle{plain}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\dc}{{,}}  % koma desimal di mode matematika
+\setlist{nosep,leftmargin=1.2em}
+
+\begin{document}
+\begin{center}
+Tugas Besar Oseanografi Pantai (OSPAN)\\
+Ringkasan Teknis: Laut Jawa, Selalu Teraduk Penuh?
+\end{center}
+\vspace{-2pt}
+\begin{tabular}{@{}l@{\ }l@{\hspace{2em}}l}
+Kelompok & : 18 (Kasus D, mixing regional dan pantai) & \\
+Anggota & : Hanifian Dhabith Alifathaya (12923039) & Partogi Yoshafat Hamonangan (12923071)\\
+ & \phantom{:} Adhitama Ramadhya Kamal (12923050) & Hanif Alghiffari Pohan (12923116)\\
+ & \phantom{:} Muhammad Syahwal Nasstia (12923065) & \\
+\end{tabular}
+
+Dashboard: \url{https://hanifpohan.github.io/Laut-Jawa-Ospan/} \quad Kode dan data turunan: \url{https://github.com/hanifpohan/Laut-Jawa-Ospan}
+
+\section{a) Ringkasan}
+Klaim ``Laut Jawa yang dangkal selalu teraduk penuh sepanjang tahun'' \textbf{benar sebagian}. Perairan $<20$ m hampir selalu teraduk ($\phi$ 0,8--5,3 J/m$^3$), tetapi perairan 60--100 m berlapis sepanjang tahun ($\phi$ 25,6--76,5 J/m$^3$). Lapisan paling kuat pada \textbf{April (27,7 J/m$^3$)} dan \textbf{November (23,1 J/m$^3$)}, rata-rata wilayah kajian 106--115$^\circ$ BT, 3--7$^\circ$ LS, perairan $\le 100$ m, 2015--2024.
+
+Air dasar paling berisiko pada masa peralihan monsun, di perairan $>40$ m bagian tengah dan timur. Pengaduk utama adalah angin, bukan pasut; hanya 8\% luas teraduk pasut sampai dasar, dan sekitar separuh $\phi$ berasal dari beda salinitas.
+
+\section{b) Konsep dan Prediksi Awal}
+Kekuatan lapisan diukur dengan anomali energi potensial, yaitu energi per volume untuk mengaduk kolom air sampai rata [3]:
+\begin{equation}
+\phi = \frac{g}{h}\int_{-h}^{0} \left(\bar{\rho}-\rho\right) z \, dz
+\end{equation}
+Perubahannya adalah adu pemanasan, angin, dan pasut [1, 3]:
+\begin{equation}
+\frac{d\phi}{dt} = \frac{\alpha g Q}{2 c_p} - \delta k_s \rho_a \frac{\langle W^3\rangle}{h} - \varepsilon k \rho_0 \frac{4}{3\pi}\frac{\hat{U}^3}{h}
+\end{equation}
+dengan $\alpha = 3\times10^{-4}$ K$^{-1}$, $c_p = 4000$ J kg$^{-1}$ K$^{-1}$, $\delta = 0\dc039$, $k_s = 6\dc4\times10^{-5}$, $\rho_a = 1\dc2$ kg/m$^3$, $\varepsilon = 0\dc004$, $k = 0\dc0025$, $\rho_0 = 1025$ kg/m$^3$ [3], dan $\langle W^3\rangle \approx (6/\pi)\,\bar{W}^3$ (asumsi Rayleigh). Prediksi dikunci 2 Desember 2026, sebelum data diolah.
+
+\textbf{Pengaduk utama.} Pasut kecil dan diurnal [4]: $\hat{U} = 0\dc1$ m/s dan $h = 40$ m memberi $\approx 1\dc1\times10^{-7}$ W/m$^3$, angin 5 m/s $\approx 1\dc8\times10^{-5}$ W/m$^3$. Prediksi: angin dominan. \textbf{Waktu berlapis.} $Q \approx 35$--42 W/m$^2$ memberi $\alpha g Q/(2c_p) \approx 33$--41 J/m$^3$ per bulan; angin peralihan (3,3 m/s) mengaduk $\approx 13$, monsun (6 m/s) $\approx 80$ J/m$^3$ per bulan [4]. Prediksi: berlapis Mar--Apr dan Okt--Nov; $\phi \approx 0$ saat monsun.
+
+\textbf{Lokasi dan front.} Air teraduk pasut bila $\log_{10}(h/U^3) < 2\dc7$ [1, 2], yaitu
+\begin{equation}
+\hat{U} > \left(\frac{h}{10^{2\dc7}}\right)^{1/3} = 0\dc27\text{--}0\dc50 \ \text{m/s} \quad (h = 10\text{--}63\ \text{m}),
+\end{equation}
+jadi front hanya di selat dan pantai; lapisan terkuat di tengah--timur ($h \gtrsim 40$ m) karena pengadukan $\propto 1/h$. \textbf{Air tawar Karimata.} Air tawar Laut Cina Selatan masuk lewat Selat Karimata saat monsun barat [5--7]. Untuk dua lapis ($h_1 = 10$ m, $\Delta S = 1$ psu, $h = 40$ m, $\beta = 7\dc6\times10^{-4}$ psu$^{-1}$):
+\begin{equation}
+\phi = \frac{g\rho_0\beta\,\Delta S\, h_1 h_2}{2h} \approx 28\dc7 \ \text{J/m}^3
+\end{equation}
+
+\textbf{Tipe pasut.} $c = \sqrt{gh} \approx 19\dc8$ m/s dan $R = c/f \approx 1.560$ km, jauh lebih lebar dari Laut Jawa [8]; pasokan diurnal [4]. Prediksi: Formzahl $F = (K_1+O_1)/(M_2+S_2) > 1\dc5$ hampir di semua tempat. \textbf{Angin dan muka laut.} Transpor Ekman $M = \tau/(\rho|f|)$ ke kiri angin [9], dengan $\tau = \rho_a C_D W^2$; angin timur Juli 5,5 m/s di 6$^\circ$ LS ($C_D = 1\dc3\times10^{-3}$) memberi $M \approx 3$ m$^2$/s ke selatan.
+
+\section{c) Data dan Pengolahan}
+Semua data publik; domain analisis 106--115$^\circ$ BT, 3--7$^\circ$ LS, perairan $\le 100$ m. Versi dan tanggal unduh dicatat di \texttt{DATA.md} (Tabel 1).
+
+\begin{table}[H]
+\centering
+\caption{Data yang digunakan}
+\small
+\begin{tabularx}{\textwidth}{|p{3.1cm}|L|p{4.6cm}|}
+\hline
+\textbf{Data} & \textbf{Produk, resolusi, periode} & \textbf{Dipakai untuk}\\ \hline
+Model laut 3D & GLORYS12V1, 1/12$^\circ$, bulanan 2015--2024 [14] & $\phi$, $\phi_T$, $\phi_S$, transpor Karimata\\ \hline
+Angin, fluks panas & ERA5, 0,25$^\circ$, bulanan 2015--2024 [13] & $Q$, $W$, tegangan angin\\ \hline
+Pasut model & TPXO10-atlas-v2, 1/30$^\circ$ [10] & cotidal, Formzahl, $U_\mathrm{eff}$\\ \hline
+Batimetri & GEBCO\_2026, 15$''$ [16] & $h$\\ \hline
+Suhu permukaan & OSTIA L4, 0,05$^\circ$, harian 2015--2024 [15] & gradien SST di front\\ \hline
+Profil in situ & World Ocean Database, 1914--1979 [17] & pembanding profil\\ \hline
+Pasut stasiun & IOC: Jakarta, Semarang, Surabaya, 2024 [18]; SRGI BIG: 5 stasiun, 7--9 Des 2026 [19] & harmonik, validasi TPXO\\ \hline
+\end{tabularx}
+\end{table}
+
+Densitas dihitung dengan TEOS-10 [12]. Data stasiun dibersihkan ($>5$ MAD), dirata-ratakan per jam, lalu dianalisis harmonik dengan UTide [11]; Semarang memakai sensor radar karena sensor tekanan melayang +0,9 m. Arus pasut efektif dihitung dari sintesis M2, S2, K1, O1 selama 30 hari:
+\begin{equation}
+U_\mathrm{eff} = \left(\frac{3\pi}{4}\,\langle |u|^3\rangle\right)^{1/3}
+\end{equation}
+Persentase luas dibobot $\cos$ lintang. Skrip: \path{02_process/} (p1--p8) dan \path{03_dashboard/build_dashboard_data.py}.
+
+\section{d) Hitungan 1 dan 2: Pasut dan $h/U^3$}
+\textbf{Cotidal M2 dan K1.} Amplitudo rata-rata M2 0,12 m dan K1 0,35 m, terbesar dekat Teluk Segintung (0,48 dan 0,66 m). Amfidromik M2 di ujung barat (5,27$^\circ$ LS, 106,1$^\circ$ BT). $F > 1\dc5$ di 86\% luas (Jakarta 3,43; Semarang 1,58; Surabaya 1,25). Validasi: selisih amplitudo TPXO di Jakarta dan Semarang 0--2 cm, beda fase Surabaya 14--30$^\circ$; lima stasiun SRGI $r = 0\dc88$--$0\dc98$, RMSE 7--21 cm, TPXO terlambat 15--60 menit di sisi Kalimantan dan 35 menit lebih cepat di Cirebon.
+
+\textbf{$h/U^3$ dan front.} $U_\mathrm{eff}$ median 0,23 m/s, maksimum 0,51 m/s dekat Masalembu. Hanya 8\% luas teraduk pasut (3\% bila batas 2,5; 21\% bila 3,0), di selat dan pantai dangkal. Front hampir tak tampak di SST OSTIA (gradien 0,32 $^\circ$C/100 km di pita front, 0,31 sisi teraduk, 0,26 sisi berlapis), karena lapisan banyak ditentukan salinitas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig1_cotidal.png}
+\caption{Amplitudo (warna) dan garis cotidal tiap 30$^\circ$ (putih), TPXO10-atlas-v2. (a) M2 dan titik amfidromiknya. (b) K1, lebih besar dari M2 di 95\% wilayah kajian.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig2_hu3_phi.png}
+\caption{(a) $\log_{10}(h/U^3)$; biru = teraduk pasut, garis hitam = 2,7. (b) $\phi$ GLORYS12 rata-rata April 2015--2024; abu-abu tua = perairan $>100$ m.}
+\end{figure}
+
+\section{e) Hitungan 3 dan 4: $\phi$ dan Budget $\phi$}
+\textbf{$\phi$ bulanan.} Rata-rata wilayah kajian memuncak April (27,7 J/m$^3$) dan November (23,1), terendah Agustus (9,2), tidak pernah nol. April: 68\% luas $\phi > 10$ dan 32\% $\phi > 30$ J/m$^3$; Juli: 32\% dan 11\%. Perairan 60--100 m 25,6--76,5 J/m$^3$, perairan $<20$ m 0,8--5,3 J/m$^3$. April timur 47,9, barat 10,1 J/m$^3$. Salinitas menyumbang sekitar separuh $\phi$ (April: suhu 12,7, salinitas 15,0). Transpor Karimata GLORYS $-0\dc91$ Sv, dekat pengukuran $-0\dc78 \pm 0\dc12$ Sv [7].
+
+\textbf{Budget $\phi$} (J/m$^3$ per bulan, laju $\times 2\dc63\times10^{6}$ s): pemanasan 46 (April) dan 49 (November); angin 22 dan 21, tetapi 137--161 pada Juli--Agustus; pasut 8 sepanjang tahun ($3\dc2$ vs $7\dc9$--$61\dc3 \times 10^{-6}$ W/m$^3$ untuk angin). Pemanasan menang hanya Mar, Apr, Okt, Nov. Budget 1-D memprediksi $\phi$ naik hingga +24,0 J/m$^3$ per bulan dan habis saat monsun, padahal GLORYS paling cepat +5,7 dan tak pernah nol: lapisan dijaga air tawar dan aliran horizontal yang tidak ada di teori 1-D.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig3_phi_budget.png}
+\caption{(a) $\phi$ bulanan beserta bagian suhu dan salinitas. (b) Suku budget $\phi$: pemanasan (+), angin dan pasut ($-$), laju bersih 1-D (putus-putus) dan $d\phi/dt$ GLORYS (hitam).}
+\end{figure}
+
+\section{f) Prediksi vs Hasil}
+Empat prediksi cocok, empat cocok sebagian, dan dua tidak cocok (Tabel 2).
+
+\begin{table}[H]
+\centering
+\caption{Prediksi, data, dan penjelasan selisih}
+\small
+\begin{tabularx}{\textwidth}{|p{2.9cm}|p{5.6cm}|L|}
+\hline
+\textbf{Topik} & \textbf{Prediksi $\rightarrow$ data} & \textbf{Selisih dan penjelasan}\\ \hline
+Waktu berlapis & Mar--Apr, Okt--Nov $\rightarrow$ puncak Apr 27,7, Nov 23,1 & \textbf{Cocok}; angin peralihan paling lemah\\ \hline
+Laju $\phi$ & +33--41 $\rightarrow$ GLORYS +5,7 J/m$^3$/bulan & \textbf{Tidak cocok}, 6$\times$ lebih lambat: pengadukan, adveksi, air tawar\\ \hline
+$\phi$ saat monsun & $\approx 0$ $\rightarrow$ terendah 9,2; 60--100 m 25,6 & \textbf{Sebagian}; lapisan salinitas dan perairan dalam bertahan\\ \hline
+Pengaduk utama & pasut $\ll$ angin $\rightarrow$ pasut 5--40\% angin & \textbf{Sebagian}; arah benar, arus pasut lebih kuat\\ \hline
+Arus pasut & 0,1 $\rightarrow$ median 0,23 m/s & \textbf{Tidak cocok}; 2,3$\times$, pengadukan 12$\times$\\ \hline
+Front pasut & hanya selat $\rightarrow$ 8\% luas & \textbf{Cocok}; tak tampak di SST karena salinitas\\ \hline
+Lokasi berlapis & tengah--timur $\rightarrow$ timur 47,9 vs barat 10,1 & \textbf{Cocok}; pengadukan $\propto 1/h$\\ \hline
+Air tawar Karimata & $\phi_S$ barat $\sim$28 $\rightarrow$ barat maks 7,9, timur 26,8 & \textbf{Sebagian}; air tawar juga dari sungai, hujan, adveksi ke timur\\ \hline
+Tipe pasut & $F>1\dc5$ $\rightarrow$ 86\% luas; $R$ 1.560 km & \textbf{Cocok}\\ \hline
+Ekman & 3,1 $\rightarrow$ maks 1,85 m$^2$/s & \textbf{Sebagian}; arah benar, angin bulanan meratakan puncak\\ \hline
+\end{tabularx}
+\end{table}
+
+\section{g) Keterbatasan dan Pengukuran Lapangan}
+\begin{itemize}
+\item GLORYS12 tanpa forcing pasut, jadi $\phi$ dekat selat (8\% luas) mungkin terlalu besar.
+\item $\langle W^3\rangle$ dari angin bulanan (asumsi Rayleigh) dan koefisien dari laut lintang tengah [3], jadi budget hanya orde besar dan arah.
+\item Profil WOD tua dan tanpa oksigen modern. Data SRGI hanya 3 hari; datum Jakarta setelah 18 November 2024 belum dikoreksi.
+\end{itemize}
+Pengukuran yang diperlukan: CTD dan oksigen bulanan di perairan $>40$ m, mooring dasar setahun, ADCP di zona teraduk pasut, dan pasut setahun di sisi Kalimantan.
+
+\section{Daftar Pustaka}
+\small
+\begin{enumerate}[label={[\arabic*]},leftmargin=2.2em]
+\item Simpson, J.H. \& Hunter, J.R. (1974). Fronts in the Irish Sea. \textit{Nature}, 250, 404--406.
+\item Pingree, R.D. \& Griffiths, D.K. (1978). Tidal fronts on the shelf seas around the British Isles. \textit{J. Geophys. Res.}, 83(C9), 4615--4622.
+\item Simpson, J.H. \& Sharples, J. (2012). \textit{Introduction to the Physical and Biological Oceanography of Shelf Seas}. Cambridge University Press.
+\item Wyrtki, K. (1961). \textit{Physical Oceanography of the Southeast Asian Waters}. NAGA Report Vol. 2. Scripps Institution of Oceanography.
+\item Gordon, A.L., Susanto, R.D. \& Vranes, K. (2003). Cool Indonesian throughflow as a consequence of restricted surface layer flow. \textit{Nature}, 425, 824--828.
+\item Fang, G., dkk. (2010). Volume, heat, and freshwater transports from the South China Sea to Indonesian seas in the boreal winter of 2007--2008. \textit{J. Geophys. Res.}, 115, C12020.
+\item Xu, T.F., Wei, Z.X., Susanto, R.D., dkk. (2021). Observed water exchange between the South China Sea and Java Sea through Karimata Strait. \textit{J. Geophys. Res. Oceans}, 126, e2020JC016608.
+\item Gill, A.E. (1982). \textit{Atmosphere--Ocean Dynamics}. Academic Press.
+\item Ekman, V.W. (1905). On the influence of the earth's rotation on ocean-currents. \textit{Arkiv för Matematik, Astronomi och Fysik}, 2(11), 1--52.
+\item Egbert, G.D. \& Erofeeva, S.Y. (2002). Efficient inverse modeling of barotropic ocean tides. \textit{J. Atmos. Oceanic Technol.}, 19, 183--204.
+\item Codiga, D.L. (2011). \textit{Unified Tidal Analysis and Prediction Using the UTide Matlab Functions}. GSO Tech. Rep. 2011-01, University of Rhode Island.
+\item McDougall, T.J. \& Barker, P.M. (2011). \textit{Getting Started with TEOS-10 and the Gibbs Seawater (GSW) Oceanographic Toolbox}. SCOR/IAPSO WG127.
+\item Hersbach, H., dkk. (2020). The ERA5 global reanalysis. \textit{Q. J. R. Meteorol. Soc.}, 146, 1999--2049.
+\item Jean-Michel, L., dkk. (2021). The Copernicus Global 1/12$^\circ$ Oceanic and Sea Ice GLORYS12 Reanalysis. \textit{Front. Earth Sci.}, 9, 698876.
+\item Good, S., dkk. (2020). The current configuration of the OSTIA system for operational production of foundation sea surface temperature and ice concentration analyses. \textit{Remote Sensing}, 12(4), 720.
+\item GEBCO Compilation Group (2026). \textit{GEBCO\_2026 Grid}. \url{https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa}.
+\item Boyer, T.P., dkk. (2018). \textit{World Ocean Database 2018}. NOAA Atlas NESDIS 87.
+\item Flanders Marine Institute (VLIZ) \& IOC. \textit{Sea Level Station Monitoring Facility}. \url{https://www.ioc-sealevelmonitoring.org} (diakses 30 November 2026).
+\item Badan Informasi Geospasial. \textit{SRGI, Stasiun Pasang Surut}. \url{https://srgi.big.go.id/tides} (diakses 9 Desember 2026).
+\end{enumerate}
+\end{document}
