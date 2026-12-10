@@ -234,6 +234,7 @@ function gambarPeta() {
   $("artiTeks").textContent = t("lapisan")[k][1];
   $("artiDinamis").innerHTML = jelasPeta(k, m);
   $("legendImg").src = lay.legend; $("legendImg").alt = t("lapisan")[k][0];
+  $("legendSatuan").textContent = t("satuan_lapisan")[k];
 }
 function tampilTour(i) {
   S0.tourStep = i; const [j, isi] = t("tour")[i];
@@ -347,11 +348,10 @@ function hitungSimulasi() {
   const total = dphi + phiFW, naik = total > 0;
   $("gaugeMark").style.left = `${Math.max(0, Math.min(100, 50 + total / 1.2))}%`;
   $("simHasil").innerHTML = t("sim_hasil")(naik);
-  $("simJelas").innerHTML = jelasSim({Q, Wv, U, h, dS, heat, wind, tide, dphi, phiFW, total, C});
   const lhu3 = U > 0 ? Math.log10(h / U ** 3) : Infinity;
   $("simPasut").textContent = t("sim_pasut")(lhu3 < C.LOG_HU3_KRITIS);
   const id = S0.lang === "id";
-  $("simRinci").innerHTML = `<table class="data">
+  const rinci = `<table class="data">
     <tr><td>${id ? "Pemanasan" : "Heating"}, αgQ/(2c<sub>p</sub>)</td><td class="num">+${fmt(heat * 1e6, 2)} ×10⁻⁶ W/m³</td></tr>
     <tr><td>${id ? "Pengadukan angin" : "Wind mixing"}, δk<sub>s</sub>ρ<sub>a</sub>(6/π)W³/h</td><td class="num">−${fmt(wind * 1e6, 2)} ×10⁻⁶ W/m³</td></tr>
     <tr><td>${id ? "Pengadukan pasut" : "Tidal mixing"}, εkρ(4/3π)Û³/h</td><td class="num">−${fmt(tide * 1e6, 2)} ×10⁻⁶ W/m³</td></tr>
@@ -360,6 +360,7 @@ function hitungSimulasi() {
     <tr><td>log₁₀(h/Û³)</td><td class="num">${fmt(lhu3, 2)} (${id ? "kritis" : "critical"} ${fmt(C.LOG_HU3_KRITIS, 1)})</td></tr></table>
     <p class="kecil">${id ? "Rumus budget φ dari Simpson dan Sharples (2012), kriteria h/U³ dari Simpson dan Hunter (1974), φ dua lapis dari Simpson dan Sharples (2012); konstanta di data/konstanta.json. Nilai negatif berarti kemampuan mengaduk melebihi yang dibutuhkan; φ tidak bisa di bawah nol." :
       "φ budget from Simpson and Sharples (2012), h/U³ criterion from Simpson and Hunter (1974), two-layer φ from Simpson and Sharples (2012); constants in data/konstanta.json. A negative value means mixing capacity exceeds what is needed; φ cannot go below zero."}</p>`;
+  $("simJelas").innerHTML = jelasSim({Q, Wv, U, h, dS, heat, wind, tide, dphi, phiFW, total, C, rinci});
 }
 
 // ---------------------------------------------------------------- teknis (panel 3, 4, 5, 7, 8)
@@ -390,6 +391,9 @@ function renderTeknis() {
   if (S0.teknisDigambar || !S0.D) return; S0.teknisDigambar = true;
   const {R, S, ST, P, D} = S0.D, x = TX[S0.lang], id = S0.lang === "id", BLN = t("bln");
   const ix = s => T.id.bln.indexOf(s), nb = s => BLN[ix(s)];
+  const TOC = id ? [["t-stasiun", "Stasiun pasang surut"], ["t-prediksi", "Prediksi vs hasil"], ["t-klaim", "Uji klaim"], ["t-rekom", "Rekomendasi"], ["t-metode", "Data dan metode"], ["t-ref", "Referensi"]]
+    : [["t-stasiun", "Tide stations"], ["t-prediksi", "Prediction vs result"], ["t-klaim", "Claim test"], ["t-rekom", "Recommendations"], ["t-metode", "Data and methods"], ["t-ref", "References"]];
+  $("tocTeknis").innerHTML = TOC.map(([k, n]) => `<a href="#teknis?ke=${k}">${n}</a>`).join("");
   $("panelList").innerHTML = `<table class="data"><tr><th>#</th><th>${id ? "Isi" : "Content"}</th><th>${id ? "Letak" : "Location"}</th></tr>` +
     t("panel_list").map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("") + "</table>";
   // stasiun
@@ -508,7 +512,12 @@ function renderTeknis() {
   Plotly.react("bukti3", [{x: BLN, y: S.phi_clim.phi_T, name: x.leg3[0], type: "bar", marker: {color: W.ochre}},
     {x: BLN, y: S.phi_clim.phi_S, name: x.leg3[1], type: "bar", marker: {color: W.deep}}],
     LAY({barmode: "stack", yaxis: {title: id ? "φ rata-rata domain (J/m³)" : "Domain-mean φ (J/m³)", gridcolor: GRID}}), PLOT);
-  ["cap1", "cap2", "cap3"].forEach((c, i) => $(c).textContent = x.cap[i]);
+  ["cap1", "cap2", "cap3"].forEach((c, i) => $(c).textContent = x.cap[i] + (id ? " Klik grafik untuk membuka peta bulan itu." : " Click the chart to open the map for that month."));
+  const BUKTI_PETA = ["phi", "net", "sss"];
+  ["bukti1", "bukti2", "bukti3"].forEach((b, i) => $(b).on("plotly_click", ev => { const m = ev.points[0].pointIndex + 1; location.hash = `#peta?lapisan=${BUKTI_PETA[i]}&bulan=${m}`; }));
+  $("aksiBukti1").innerHTML = [["peta", "phi", 4], ["peta", "phi", 8]].map(tombolAksi).join("") + `<a class="btn kecil" href="#teknis?ke=t-stasiun">${id ? "Lihat deret waktu stasiun" : "See station time series"}</a>`;
+  $("aksiBukti2").innerHTML = [["peta", "net", 4], ["sim", 3], ["sim", 7]].map(tombolAksi).join("");
+  $("aksiBukti3").innerHTML = [["peta", "sss", 1], ["peta", "sss", 4]].map(tombolAksi).join("");
   const sf = S.sst_front, avg = a => a.reduce((p, c) => p + c, 0) / a.length;
   $("gagal").innerHTML = id ? `<p><b>Di mana teori sederhana gagal.</b> Budget 1-D memprediksi φ naik hingga +${fmt(R.dphi_pred_maks)} J/m³ per bulan saat peralihan dan habis saat monsun, tetapi GLORYS hanya berubah paling cepat +${fmt(R.dphi_glorys_maks)} J/m³ per bulan dan tidak pernah nol: lapisan dijaga air tawar dan aliran horizontal yang tidak ada dalam teori satu dimensi.</p>
     <p>Front pasut hampir tidak tampak di suhu permukaan: gradien SST rata-rata di pita front ${fmt(avg(sf.grad_pita_front), 2)} °C per 100 km, sisi teraduk ${fmt(avg(sf.grad_sisi_teraduk), 2)}, sisi berlapis ${fmt(avg(sf.grad_sisi_berlapis), 2)}. Kriteria Simpson–Hunter dikembangkan untuk laut lintang tengah yang lapisannya ditentukan suhu; di Laut Jawa lapisan banyak ditentukan salinitas.</p><p>GLORYS12 tidak memuat forcing pasut, sehingga lapisan dekat selat berarus kuat mungkin terlalu kuat.</p>`
@@ -557,7 +566,7 @@ const TOPIK = {"Hipotesis 1": ["Pengaduk utama", "Main mixer"], "Hipotesis 2": [
   "Kelvin & cotidal": ["Tipe pasang surut", "Tide type"], "Ekman (T2)": ["Angin dan muka laut", "Wind and sea level"]};
 const DASAR = {
   "H2-bulan": ["Pemanasan permukaan αgQ/(2c<sub>p</sub>) mengalahkan pengadukan saat angin peralihan lemah; pola monsun Laut Jawa.", "Surface heating αgQ/(2c<sub>p</sub>) beats mixing when transition winds are weak; Java Sea monsoon pattern.", ["SS12", "W61"]],
-  "H2-laju": ["Laju dφ/dt = αgQ/(2c<sub>p</sub>) dengan Q ≈ 100 W/m² (ERA5).", "Rate dφ/dt = αgQ/(2c<sub>p</sub>) with Q ≈ 100 W/m² (ERA5).", ["SS12", "H20"]],
+  "H2-laju": ["Laju pemanasan dφ/dt = αgQ/(2c<sub>p</sub>); fluks panas bersih Q ≈ 35–42 W/m² pada masa peralihan memberi 33–41 J/m³ per bulan, sebelum dikurangi pengadukan.", "Heating rate dφ/dt = αgQ/(2c<sub>p</sub>); a net heat flux Q ≈ 35–42 W/m² in the transitions gives 33–41 J/m³ per month, before mixing is subtracted.", ["SS12", "H20"]],
   "monsun-nol": ["Angin monsun kuat: δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h melebihi pemanasan.", "Strong monsoon wind: δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h exceeds heating.", ["SS12", "W61"]],
   "H1": ["Pengadukan pasut sebanding Û³/h, angin sebanding W³/h; pasut Laut Jawa relatif kecil.", "Tidal mixing scales with Û³/h, wind with W³/h; Java Sea tides are relatively small.", ["SH74", "SS12", "W61"]],
   "U": ["Orde besar arus pasut di laut paparan dengan pasut lemah.", "Order of magnitude of tidal currents on a shelf with weak tides.", ["W61", "SS12"]],
@@ -809,15 +818,15 @@ function jelasSim(v) {
   return id ? `<p>Yang paling berpengaruh di kondisi ini adalah <b>${nm[suku]}</b>. ${v.dphi > 0 ? `Pemanasan menang, sehingga lapisan menguat sekitar ${B(v.dphi, 0, " J/m³")} dalam sebulan.` : `Pengadukan menang, sehingga lapisan yang ada terkikis (kemampuan mengaduk berlebih ${B(-v.dphi, 0, " J/m³")} per bulan).`}
       ${sisa > 0 ? `Agar air teraduk kembali, angin perlu minimal <b>${fmt(Wkrit, 1)} m/s</b>${v.Wv >= Wkrit ? " (sudah terpenuhi)" : ""}.` : "Arus pasang surut saja sudah cukup melawan pemanasan."}</p>
       <p>Kondisi Q dan angin ini paling mirip rata-rata bulan <b>${bl}</b>.${v.dS > 0 ? ` Air permukaan yang ${fmt(v.dS, 1)} psu lebih tawar langsung menambah lapisan ${B(v.phiFW, 0, " J/m³")}${hariFW ? `, setara ${B(hariFW, 0, " hari")} pemanasan` : ""}.` : ""}</p>` +
-    ilmiah(`<p>Budget φ [${REF_NO("SS12")}]: pemanasan αgQ/(2c<sub>p</sub>) = ${B(v.heat * 1e6, 2)}, angin δk<sub>s</sub>ρ<sub>a</sub>(6/π)W³/h = ${B(v.wind * 1e6, 2)}, pasut εkρ(4/3π)Û³/h = ${B(v.tide * 1e6, 2)} (×10⁻⁶ W/m³).</p>
+    ilmiah(`${v.rinci}
       <p>Angin kritis W* = [(pemanasan − pasut)·h / (δk<sub>s</sub>ρ<sub>a</sub>·6/π)]<sup>1/3</sup> = ${B(Wkrit, 1, " m/s")}. Arus pasut kritis menurut kriteria Simpson–Hunter [${REF_NO("SH74")}]: U* = (h/10<sup>${fmt(C.LOG_HU3_KRITIS, 1)}</sup>)<sup>1/3</sup> = ${B(Ukrit, 2, " m/s")} untuk h = ${fmt(v.h, 0)} m; arus sekarang ${fmt(v.U, 2)} m/s ${v.U >= Ukrit ? "sudah melampauinya" : "masih di bawahnya"}.</p>
-      <p>Teori ini satu dimensi: aliran horizontal tidak dihitung, jadi angkanya menunjukkan arah dan orde besar, bukan nilai pasti.</p>`)
+      <p>Teori ini satu dimensi: aliran horizontal tidak dihitung, jadi angkanya menunjukkan arah dan orde besar, bukan nilai pasti [${REF_NO("SS12")}][${REF_NO("SH74")}].</p>`)
     : `<p>The strongest factor here is <b>${nm[suku]}</b>. ${v.dphi > 0 ? `Heating wins, so layering strengthens by about ${B(v.dphi, 0, " J/m³")} in a month.` : `Mixing wins, so existing layering is eroded (surplus mixing ${B(-v.dphi, 0, " J/m³")} per month).`}
       ${sisa > 0 ? `To mix the water again, wind needs to reach at least <b>${fmt(Wkrit, 1)} m/s</b>${v.Wv >= Wkrit ? " (already met)" : ""}.` : "Tidal currents alone already outweigh heating."}</p>
       <p>These heat-flux and wind values are closest to an average <b>${bl}</b>.${v.dS > 0 ? ` Surface water ${fmt(v.dS, 1)} psu fresher adds ${B(v.phiFW, 0, " J/m³")} of layering at once${hariFW ? `, equal to ${B(hariFW, 0, " days")} of heating` : ""}.` : ""}</p>` +
-    ilmiah(`<p>φ budget [${REF_NO("SS12")}]: heating αgQ/(2c<sub>p</sub>) = ${B(v.heat * 1e6, 2)}, wind δk<sub>s</sub>ρ<sub>a</sub>(6/π)W³/h = ${B(v.wind * 1e6, 2)}, tide εkρ(4/3π)Û³/h = ${B(v.tide * 1e6, 2)} (×10⁻⁶ W/m³).</p>
+    ilmiah(`${v.rinci}
       <p>Critical wind W* = [(heating − tide)·h / (δk<sub>s</sub>ρ<sub>a</sub>·6/π)]<sup>1/3</sup> = ${B(Wkrit, 1, " m/s")}. Critical tidal current from the Simpson–Hunter criterion [${REF_NO("SH74")}]: U* = (h/10<sup>${fmt(C.LOG_HU3_KRITIS, 1)}</sup>)<sup>1/3</sup> = ${B(Ukrit, 2, " m/s")} for h = ${fmt(v.h, 0)} m; the current ${fmt(v.U, 2)} m/s ${v.U >= Ukrit ? "already exceeds it" : "is still below it"}.</p>
-      <p>This theory is one-dimensional: horizontal flow is ignored, so the numbers show direction and order of magnitude, not exact values.</p>`);
+      <p>This theory is one-dimensional: horizontal flow is ignored, so the numbers show direction and order of magnitude, not exact values [${REF_NO("SS12")}][${REF_NO("SH74")}].</p>`);
 }
 
 function jelasSken(key) {

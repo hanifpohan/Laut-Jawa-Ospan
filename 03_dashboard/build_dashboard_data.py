@@ -161,8 +161,8 @@ for k in ("m2", "k1"):
                           "vmin": 0, "vmax": 0.6, "cmap": "YlGnBu",
                           "statis": peta_png(cot[f"{k}_amp"], f"{k}_amp", 0, 0.6, "YlGnBu", "lat", "lon")}
 for key, L in layers.items():
-    fig, ax = plt.subplots(figsize=(3.6, 0.46), dpi=160)
-    fig.subplots_adjust(left=0.04, right=0.96, bottom=0.5, top=0.95)
+    fig, ax = plt.subplots(figsize=(3.6, 0.62), dpi=160)
+    fig.subplots_adjust(left=0.04, right=0.96, bottom=0.55, top=0.96)
     norm = NORMS.get(L["cmap"], mcolors.Normalize(L["vmin"], L["vmax"]))
     cb = matplotlib.colorbar.ColorbarBase(ax, cmap=CMAPS[L["cmap"]], orientation="horizontal", norm=norm)
     if L["cmap"] == "fz":
@@ -170,6 +170,8 @@ for key, L in layers.items():
         cb.set_ticklabels(["semidiurnal", "campuran-semi", "campuran-diurnal", "diurnal"])
     cb.outline.set_visible(False)
     cb.ax.tick_params(labelsize=6.5, colors="#4A5B66", length=2)
+    SAT = {"phi": "J/m³", "net": "×10⁻⁶ W/m³", "sss": "psu", "hu3": "log₁₀(h/U³)", "ueff": "m/s", "formzahl": "Formzahl", "m2_amp": "m", "k1_amp": "m"}
+    cb.set_label(SAT.get(key, L.get("satuan", "")), fontsize=6.5, color="#4A5B66", labelpad=1)
     fig.savefig(MAPS / f"legend_{key}.png", transparent=True); plt.close(fig)
     L["legend"] = f"data/maps/legend_{key}.png?v={VERSI}"
 simpan("peta_layer.json", layers)
@@ -208,10 +210,11 @@ for k in sp.jeda.values:
             g = potong(fld, "latitude", "longitude")
             skp.setdefault("grid", {"lat": bersih(g.latitude.values), "lon": bersih(g.longitude.values), "nilai": {}})
             skp["grid"]["nilai"][key] = [[None if not np.isfinite(x) else round(float(x), 1) for x in row] for row in g.values]
-fig, ax = plt.subplots(figsize=(3.6, 0.46), dpi=160)
-fig.subplots_adjust(left=0.04, right=0.96, bottom=0.5, top=0.95)
+fig, ax = plt.subplots(figsize=(3.6, 0.62), dpi=160)
+fig.subplots_adjust(left=0.04, right=0.96, bottom=0.55, top=0.96)
 cb = matplotlib.colorbar.ColorbarBase(ax, cmap=CMAPS["anom"], orientation="horizontal", norm=mcolors.Normalize(-20, 20))
 cb.outline.set_visible(False); cb.ax.tick_params(labelsize=6.5, colors="#4A5B66", length=2)
+cb.set_label("anomali φ (J/m³)", fontsize=6.5, color="#4A5B66", labelpad=1)
 fig.savefig(MAPS / "legend_enso.png", transparent=True); plt.close(fig)
 skp["legend"] = f"data/maps/legend_enso.png?v={VERSI}"
 simpan("skenario_peta.json", skp)
@@ -393,6 +396,15 @@ simpan("skenario.json", dict(
     phi_dalam_rata=round(float(eb.phi_dalam.mean()), 1),
     phi_dalam_rentang_musiman=round(float(eb.groupby(eb.waktu.dt.month).phi_dalam.mean().agg(lambda x: x.max() - x.min())), 1),
     komposit=ek.to_dict("records"), lag=pd.read_csv(DER / "skenario_enso_lag.csv").to_dict("records")))
+
+# persentase luas berlapis dan rata-rata wilayah: satu cara hitung, sama dengan peta (peta_stats.json:
+# bobot luas cos lintang, domain kasus, perairan <= 100 m)
+lap10 = [100 - x["pct_kelas"][0] for x in pst["phi"]]
+lap30 = [x["pct_kelas"][2] + x["pct_kelas"][3] for x in pst["phi"]]
+imx, imn = int(np.argmax(lap10)), int(np.argmin(lap10))
+ringkas.update(frac_berlapis_maks=round(lap10[imx]), frac_berlapis_min=round(lap10[imn]), frac_kuat_maks=round(lap30[imx]),
+               frac_kuat_min=round(lap30[imn]), frac_bulan_maks=BULAN[imx], frac_bulan_min=BULAN[imn],
+               phi_timur_apr=round(pst["phi"][3]["timur"], 1), phi_barat_apr=round(pst["phi"][3]["barat"], 1))
 
 # latar belakang Beranda: kedalaman dan luas wilayah kajian (GEBCO di grid GLORYS, dibobot cos lintang)
 hk = potong(hz, "latitude", "longitude")

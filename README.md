@@ -40,6 +40,9 @@ Isi `DATA.md` setiap selesai mengunduh.
 | 4 | T3 | Budget φ: pemanasan vs pasut vs angin | `p4_budget.py` |
 | 5 | T2 | Transpor Ekman, setup, dan siklus musiman muka laut | `p5_ekman_mukalaut.py` |
 | + | T3 | Peran air Karimata: transpor & salinitas | `p6_karimata.py` |
+| + | T1 | Validasi pasut SRGI BIG (Cirebon + sisi Kalimantan, 7–9 Des 2026) | `p1c_srgi_validasi.py` |
+| + | T3 | Skenario tambahan: El Niño/La Niña (komposit, korelasi berjeda, peta) | `p7_skenario_enso.py` |
+| + | T2 | Lag-korelasi residu muka laut antarstasiun | `03_dashboard/build_dashboard_data.py` (bagian lag-korelasi) |
 
 ## Urutan menjalankan ulang
 ```
@@ -51,6 +54,8 @@ python 02_process/p2_hu3.py
 python 02_process/p4_budget.py
 python 02_process/p5_ekman_mukalaut.py
 python 02_process/p6_karimata.py
+python 02_process/p1c_srgi_validasi.py
+python 02_process/p7_skenario_enso.py
 python 03_dashboard/build_dashboard_data.py
 ```
 Dashboard: `docs/index.html` (GitHub Pages, folder `/docs`).

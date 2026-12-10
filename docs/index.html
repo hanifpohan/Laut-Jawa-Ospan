@@ -62,7 +62,7 @@
         <input type="range" id="bulanSel" min="1" max="12" value="4"><b id="bulanLbl"></b></label>
       <button type="button" class="btn kecil putar" id="putarBtn"></button>
       <label class="cek"><input type="checkbox" id="frontChk"> <span data-i18n="garis_front"></span></label>
-      <details class="arti" id="artiBox" open><summary data-i18n="apa_artinya"></summary><p id="artiTeks"></p><img id="legendImg" alt=""><div id="artiDinamis" class="jelas"></div></details>
+      <details class="arti" id="artiBox" open><summary data-i18n="apa_artinya"></summary><p id="artiTeks"></p><img id="legendImg" alt=""><p class="kecil satuan" id="legendSatuan"></p><div id="artiDinamis" class="jelas"></div></details>
       <button type="button" class="btn kecil" id="tourBtn" data-i18n="panduan"></button>
     </aside>
     <div class="petamap">
@@ -97,7 +97,6 @@
         <div id="simJelas" class="jelas"></div>
         <p id="simPasut"></p>
         <div class="presets"><span class="kecil" data-i18n="sim_preset"></span> <span id="presetBtns"></span></div>
-        <details class="rinci"><summary data-i18n="sim_rinci"></summary><div id="simRinci"></div></details>
       </div>
     </div>
   </div>
@@ -139,6 +138,7 @@
   <div class="wrap lebar">
     <h1 data-i18n="tab_teknis"></h1>
     <p class="jawab kecil2" data-i18n="teknis_intro"></p>
+    <nav class="toc" id="tocTeknis"></nav>
 
     <h2 id="t-stasiun" data-i18n="sub_stasiun"></h2>
     <label class="pilih"><span data-i18n="label_stasiun">Stasiun</span> <select id="stasiunSel"></select></label>
@@ -162,9 +162,9 @@
     <h2 id="t-klaim" data-i18n="sub_klaim"></h2>
     <p class="putusan" id="putusan"></p>
     <div class="tiga">
-      <figure><div id="bukti1" class="plot"></div><figcaption id="cap1"></figcaption></figure>
-      <figure><div id="bukti2" class="plot"></div><figcaption id="cap2"></figcaption></figure>
-      <figure><div id="bukti3" class="plot"></div><figcaption id="cap3"></figcaption></figure>
+      <figure><div id="bukti1" class="plot"></div><figcaption id="cap1"></figcaption><div class="aksi" id="aksiBukti1"></div></figure>
+      <figure><div id="bukti2" class="plot"></div><figcaption id="cap2"></figcaption><div class="aksi" id="aksiBukti2"></div></figure>
+      <figure><div id="bukti3" class="plot"></div><figcaption id="cap3"></figcaption><div class="aksi" id="aksiBukti3"></div></figure>
     </div>
     <div class="catatan" id="gagal"></div>
 
