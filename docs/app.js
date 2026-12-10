@@ -392,8 +392,8 @@ function renderTeknis() {
   if (S0.teknisDigambar || !S0.D) return; S0.teknisDigambar = true;
   const {R, S, ST, P, D} = S0.D, x = TX[S0.lang], id = S0.lang === "id", BLN = t("bln");
   const ix = s => T.id.bln.indexOf(s), nb = s => BLN[ix(s)];
-  const TOC = id ? [["t-stasiun", "Stasiun pasang surut"], ["t-prediksi", "Prediksi vs hasil"], ["t-klaim", "Uji klaim"], ["t-rekom", "Rekomendasi"], ["t-metode", "Data dan metode"], ["t-ref", "Referensi"]]
-    : [["t-stasiun", "Tide stations"], ["t-prediksi", "Prediction vs result"], ["t-klaim", "Claim test"], ["t-rekom", "Recommendations"], ["t-metode", "Data and methods"], ["t-ref", "References"]];
+  const TOC = id ? [["t-stasiun", "Stasiun pasang surut"], ["t-prediksi", "Prediksi vs hasil"], ["t-klaim", "Uji klaim"], ["t-forcing", "Pemisahan forcing"], ["t-rekom", "Rekomendasi"], ["t-metode", "Data dan metode"], ["t-ref", "Referensi"]]
+    : [["t-stasiun", "Tide stations"], ["t-prediksi", "Prediction vs result"], ["t-klaim", "Claim test"], ["t-forcing", "Separating the forcing"], ["t-rekom", "Recommendations"], ["t-metode", "Data and methods"], ["t-ref", "References"]];
   $("tocTeknis").innerHTML = TOC.map(([k, n]) => `<a href="#teknis?ke=${k}">${n}</a>`).join("");
   $("panelList").innerHTML = `<table class="data"><tr><th>#</th><th>${id ? "Isi" : "Content"}</th><th>${id ? "Letak" : "Location"}</th></tr>` +
     t("panel_list").map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("") + "</table>";
@@ -554,6 +554,26 @@ function renderTeknis() {
   // metode dan data
   $("datasetTabel").innerHTML = `<table class="data"><tr>${(id ? ["Jenis data", "Produk", "Versi atau resolusi", "Domain", "Periode", "Diunduh"] : ["Data type", "Product", "Version or resolution", "Domain", "Period", "Downloaded"]).map(h => `<th>${h}</th>`).join("")}</tr>` +
     D.map(d => `<tr><td>${(JENIS[d.produk.includes("ONI") ? "ONI" : d.kode] || [d.kode, d.kode])[id ? 0 : 1]}</td><td>${d.produk}</td><td>${d.versi}</td><td>${d.domain}</td><td>${d.periode}</td><td>${d.unduh}</td></tr>`).join("") + "</table>";
+  // pemisahan forcing (B4b): suku budget, sisa, bagian suhu/salinitas, residu muka laut
+  {
+    const bd = S.budget.domain, K = 2.63, pc = S.phi_clim;
+    const sisa = bd.dphidt_glorys.map((v, i) => (v - bd.net_prediksi[i]) * K);
+    const ang = bd.angin.map(v => v * K), pem = bd.pemanasan.map(v => v * K);
+    const jja = [6, 7], per = [2, 3, 9, 10];
+    const mx = (arr, ix) => Math.max(...ix.map(i => arr[i])), mn = (arr, ix) => Math.min(...ix.map(i => arr[i]));
+    const pas = bd.pasut.reduce((a, v) => a + v, 0) / 12 * K;
+    const lk = S0.D.LK.map(k => [k.pasangan, k.r_maks, k.lag_terbaik]);
+    const lkTeks = lk.map(([p, r, l]) => `${p} r = ${fmt(r, 2)} (jeda ${l} jam)`).join("; ");
+    const lkTeksEn = lk.map(([p, r, l]) => `${p} r = ${fmt(r, 2)} (lag ${l} h)`).join("; ");
+    $("forcingTeks").innerHTML = id ? `<p>Forcing dipisahkan dengan tiga cara.</p><ol>
+      <li><b>Suku budget φ.</b> Pemanasan, pengadukan angin, dan pengadukan pasut dihitung terpisah (rumus di Uji klaim), lalu selisihnya terhadap laju GLORYS disebut <i>sisa</i> = dφ/dt GLORYS − (pemanasan − angin − pasut). Angin ${B(mn(ang, jja), 0)}–${B(mx(ang, jja), 0)} J/m³ per bulan pada Juli–Agustus; pemanasan ${B(mn(pem, per), 0)}–${B(mx(pem, per), 0)} pada masa peralihan (Mar, Apr, Okt, Nov); pasut hampir tetap sekitar ${B(pas, 0)}. Sisa bernilai ${B(mn(sisa, jja), 0)}–${B(mx(sisa, jja), 0)} pada Juli–Agustus, hampir mengimbangi pengadukan angin, dan ${B(mn(sisa, per), 0)} sampai ${B(mx(sisa, per), 0)} pada masa peralihan (tanda negatif = proses horizontal ikut mengurangi lapisan). Sisa memuat adveksi horizontal, air tawar, dan galat parameterisasi angin.</li>
+      <li><b>Suhu vs salinitas.</b> φ = φ<sub>T</sub> + φ<sub>S</sub>; φ<sub>T</sub> dihitung dengan salinitas dibuat seragam per kolom, φ<sub>S</sub> = φ − φ<sub>T</sub>. April: suhu ${B(pc.phi_T[3])}, salinitas ${B(pc.phi_S[3])} J/m³; Agustus salinitas tinggal ${B(pc.phi_S[7])} J/m³.</li>
+      <li><b>Muka laut pantai.</b> η = η<sub>pasut</sub> + η<sub>residu</sub>; η<sub>pasut</sub> dari harmonik UTide, residu difilter 25 jam dan dikurangi rata-rata 20 hari. Residu koheren antarstasiun (${lkTeks}), jadi digerakkan forcing skala regional seperti angin monsun, bukan forcing lokal.</li></ol>`
+      : `<p>The forcing is separated in three ways.</p><ol>
+      <li><b>φ budget terms.</b> Heating, wind mixing, and tidal mixing are computed separately (formula under Claim test); the difference from the GLORYS rate is the <i>residual</i> = dφ/dt GLORYS − (heating − wind − tide). Wind ${B(mn(ang, jja), 0)}–${B(mx(ang, jja), 0)} J/m³ per month in July–August; heating ${B(mn(pem, per), 0)}–${B(mx(pem, per), 0)} in transition months (Mar, Apr, Oct, Nov); tide stays near ${B(pas, 0)}. The residual is ${B(mn(sisa, jja), 0)}–${B(mx(sisa, jja), 0)} in July–August, nearly balancing wind mixing, and ${B(mn(sisa, per), 0)} to ${B(mx(sisa, per), 0)} in transition months. It holds horizontal advection, fresh water, and wind-parameterisation error.</li>
+      <li><b>Temperature vs salinity.</b> φ = φ<sub>T</sub> + φ<sub>S</sub>; φ<sub>T</sub> uses salinity made uniform in each column, φ<sub>S</sub> = φ − φ<sub>T</sub>. April: temperature ${B(pc.phi_T[3])}, salinity ${B(pc.phi_S[3])} J/m³; in August salinity drops to ${B(pc.phi_S[7])} J/m³.</li>
+      <li><b>Coastal sea level.</b> η = η<sub>tide</sub> + η<sub>residual</sub>; η<sub>tide</sub> from UTide harmonics, the residual low-passed at 25 h minus a 20-day mean. Residuals are coherent between stations (${lkTeksEn}), so they are driven by regional forcing such as the monsoon wind, not local forcing.</li></ol>`;
+  }
   $("metodeTeks").innerHTML = id ? `<h3>Keterbatasan</h3><ul><li>GLORYS12 tanpa forcing pasut.</li><li>⟨W³⟩ dari angin bulanan (asumsi Rayleigh); δ dan k<sub>s</sub> dari Simpson dan Sharples (2012).</li><li>Profil in situ WOD sebagian besar 1914–1979; tidak ada pengukuran oksigen modern.</li><li>Semarang memakai sensor radar karena sensor tekanan melayang; loncatan Jakarta akhir November 2024 belum dikoreksi.</li><li>Data pasut SRGI (Cirebon dan sisi Kalimantan) hanya 7–9 Desember 2026, sehingga validasinya berupa perbandingan deret waktu, bukan konstanta harmonik. Beda waktu TPXO berkisar ${S0.srgiRingkas.tmin} sampai +${S0.srgiRingkas.tmax} menit (positif = TPXO terlambat) dan tunggangnya ${S0.srgiRingkas.gmin}–${S0.srgiRingkas.gmax}% lebih kecil dari pengamatan.</li></ul>
     <p>Kode, data turunan, dan log dataset: repositori ini (<code>01_download</code>, <code>02_process</code>, <code>03_dashboard</code>, <code>data_derived</code>, <code>DATA.md</code>).</p>`
     : `<h3>Limitations</h3><ul><li>GLORYS12 has no tidal forcing.</li><li>⟨W³⟩ from monthly winds (Rayleigh assumption); δ and k<sub>s</sub> from Simpson and Sharples (2012).</li><li>WOD in-situ profiles mostly from 1914–1979; no modern oxygen measurements.</li><li>Semarang uses the radar sensor because the pressure sensor drifted; the late-November 2024 jump at Jakarta is not corrected.</li><li>SRGI tide data (Cirebon and the Kalimantan side) cover only 7–9 December 2026, so validation compares time series rather than harmonic constants. TPXO timing differs by ${S0.srgiRingkas.tmin} to +${S0.srgiRingkas.tmax} minutes (positive = TPXO late) and its range is ${S0.srgiRingkas.gmin}–${S0.srgiRingkas.gmax}% smaller than observed.</li></ul>
