@@ -67,6 +67,30 @@ def potong(da, lat, lon):
     return da.where((da[lat] >= K["lat_min"]) & (da[lat] <= K["lat_max"]) &
                     (da[lon] >= K["lon_min"]) & (da[lon] <= K["lon_max"]), drop=True)
 
+# ---------------------------------------------------------------- statistik wilayah untuk penjelasan dinamis (peta & skenario)
+WIL = {"barat": (106, 109), "tengah": (109, 112), "timur": (112, 115)}
+def wil_stats(da, lat="latitude", lon="longitude", skala=1.0):
+    """rata-rata berbobot luas (cos lintang) di domain kasus dan per wilayah, plus lokasi nilai maks/min"""
+    d = potong(da, lat, lon) * skala
+    w = (np.cos(np.deg2rad(d[lat])) * xr.ones_like(d)).where(d.notnull())
+    rata = lambda m: float((d * w).where(m).sum() / w.where(m).sum())
+    lo = d[lon]
+    out = {"rata": round(rata(d.notnull()), 3)}
+    for n, (a, b) in WIL.items():
+        out[n] = round(rata(d.notnull() & (lo >= a) & (lo < b if n != "timur" else lo <= b)), 3)
+    v = d.values
+    for nama, f in (("maks", np.nanargmax), ("min", np.nanargmin)):
+        i, j = np.unravel_index(f(v), v.shape)
+        out[nama] = {"nilai": round(float(v[i, j]), 3), "lat": round(float(d[lat][i]), 3), "lon": round(float(d[lon][j]), 3)}
+    out["_w"] = w  # dipakai pct(), dibuang sebelum disimpan
+    out["_d"] = d
+    return out
+def pct(st, cond):
+    w = st["_w"]
+    return round(100 * float(w.where(cond(st["_d"])).sum() / w.sum()), 1)
+def bersihkan(st):
+    return {k: v for k, v in st.items() if not k.startswith("_")}
+
 def kontur_geojson(da, level, lat="lat", lon="lon", mask=None):
     fig, ax = plt.subplots()
     cs = ax.contour(da[lon].values, da[lat].values, da.values, levels=[level])
@@ -150,6 +174,25 @@ for key, L in layers.items():
     L["legend"] = f"data/maps/legend_{key}.png?v={VERSI}"
 simpan("peta_layer.json", layers)
 
+# statistik per lapisan untuk penjelasan dinamis di halaman Peta
+PK = C.PHI_KELAS
+pst = {"phi": [], "sss": [], "net": []}
+for m in range(1, 13):
+    st = wil_stats(pc.sel(month=m).where(phi.h <= 100))
+    st["pct_kelas"] = [pct(st, lambda d: d < PK[0]), pct(st, lambda d: (d >= PK[0]) & (d < PK[1])),
+                       pct(st, lambda d: (d >= PK[1]) & (d < PK[2])), pct(st, lambda d: d >= PK[2])]
+    pst["phi"].append(bersihkan(st))
+    st = wil_stats(sss.sel(month=m)); pst["sss"].append(bersihkan(st))
+    st = wil_stats(bud.net_prediksi.sel(month=m), skala=1e6); st["pct_positif"] = pct(st, lambda d: d > 0); pst["net"].append(bersihkan(st))
+st = wil_stats(hu3.log_hu3, "lat", "lon"); st["pct_teraduk"] = pct(st, lambda d: d < C.LOG_HU3_KRITIS); pst["hu3"] = bersihkan(st)
+st = wil_stats(hu3.U_eff, "lat", "lon"); st["pct_kuat"] = pct(st, lambda d: d > 0.3); pst["ueff"] = bersihkan(st)
+st = wil_stats(cot.formzahl, "lat", "lon")
+st["pct_tipe"] = [pct(st, lambda d: d <= 0.25), pct(st, lambda d: (d > 0.25) & (d <= 1.5)), pct(st, lambda d: (d > 1.5) & (d <= 3)), pct(st, lambda d: d > 3)]
+pst["formzahl"] = bersihkan(st)
+for k in ("m2", "k1"):
+    pst[f"{k}_amp"] = bersihkan(wil_stats(cot[f"{k}_amp"], "lat", "lon"))
+simpan("peta_stats.json", pst)
+
 # peta komposit skenario ENSO (p7_skenario_enso.py): anomali phi per fase, musim, dan jeda
 sp = xr.open_dataset(DER / "skenario_enso_peta.nc")
 skp = {"vmin": -20, "vmax": 20, "peta": {}, "n_bulan": {}}
@@ -159,6 +202,12 @@ for k in sp.jeda.values:
             key = f"{int(k)}_{'elnino' if f.startswith('El') else 'lanina'}_{m}"
             skp["peta"][key] = peta_png(sp.phi_anom.sel(jeda=k, fase=f, musim=m).where(phi.h <= 100), f"enso_{key}", -20, 20, "anom")
             skp["n_bulan"][key] = int(sp.n_bulan.sel(jeda=k, fase=f, musim=m))
+            fld = sp.phi_anom.sel(jeda=k, fase=f, musim=m).where(phi.h <= 100)
+            st = wil_stats(fld); st["pct_positif"] = pct(st, lambda d: d > 0); st["pct_kuat"] = pct(st, lambda d: abs(d) > 5)
+            skp.setdefault("stat", {})[key] = bersihkan(st)
+            g = potong(fld, "latitude", "longitude")
+            skp.setdefault("grid", {"lat": bersih(g.latitude.values), "lon": bersih(g.longitude.values), "nilai": {}})
+            skp["grid"]["nilai"][key] = [[None if not np.isfinite(x) else round(float(x), 1) for x in row] for row in g.values]
 fig, ax = plt.subplots(figsize=(3.6, 0.46), dpi=160)
 fig.subplots_adjust(left=0.04, right=0.96, bottom=0.5, top=0.95)
 cb = matplotlib.colorbar.ColorbarBase(ax, cmap=CMAPS["anom"], orientation="horizontal", norm=mcolors.Normalize(-20, 20))

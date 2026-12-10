@@ -62,7 +62,7 @@
         <input type="range" id="bulanSel" min="1" max="12" value="4"><b id="bulanLbl"></b></label>
       <button type="button" class="btn kecil putar" id="putarBtn"></button>
       <label class="cek"><input type="checkbox" id="frontChk"> <span data-i18n="garis_front"></span></label>
-      <details class="arti" id="artiBox" open><summary data-i18n="apa_artinya"></summary><p id="artiTeks"></p><img id="legendImg" alt=""></details>
+      <details class="arti" id="artiBox" open><summary data-i18n="apa_artinya"></summary><p id="artiTeks"></p><img id="legendImg" alt=""><div id="artiDinamis" class="jelas"></div></details>
       <button type="button" class="btn kecil" id="tourBtn" data-i18n="panduan"></button>
     </aside>
     <div class="petamap">
@@ -94,6 +94,7 @@
       <div>
         <div class="gauge"><div class="gauge-bar"><div id="gaugeMark"></div></div><div class="gauge-ujung"><span id="gaugeKiri"></span><span id="gaugeKanan"></span></div></div>
         <p class="simhasil" id="simHasil"></p>
+        <div id="simJelas" class="jelas"></div>
         <p id="simPasut"></p>
         <div class="presets"><span class="kecil" data-i18n="sim_preset"></span> <span id="presetBtns"></span></div>
         <details class="rinci"><summary data-i18n="sim_rinci"></summary><div id="simRinci"></div></details>
@@ -116,11 +117,14 @@
         <fieldset id="skenJeda"></fieldset>
         <img id="skenLegend" alt="">
         <p class="kecil" id="skenInfo"></p>
+        <div class="jelas-kotak"><h4 data-i18n="sken_terlihat"></h4><div id="skenJelas" class="jelas"></div></div>
+        <div id="skenTitik" class="jelas-kotak"></div>
       </div>
       <div id="skenMap" class="sken-map"></div>
     </div>
     <h2 data-i18n="sken_waktu_judul"></h2>
     <label class="slider-jeda"><span id="jedaLbl"></span><input type="range" id="jedaSel" min="0" max="12" value="0"><b id="jedaR"></b></label>
+    <p class="kecil" id="jedaTeks"></p>
     <figure><div id="skenPlot1" class="plot"></div><figcaption id="skenCap1"></figcaption></figure>
     <div class="dua">
       <figure><div id="skenPlot2" class="plot"></div><figcaption id="skenCap2"></figcaption></figure>

@@ -32,10 +32,10 @@ const LAY = (extra = {}) => Object.assign({margin: {l: 56, r: 12, t: 8, b: 44},
 const kelas = (phi, C) => phi === null ? null : phi < C.PHI_KELAS[0] ? 0 : phi < C.PHI_KELAS[1] ? 1 : phi < C.PHI_KELAS[2] ? 2 : 3;
 
 // ---------------------------------------------------------------- muat data
-Promise.all(["ringkasan","seri","peta_layer","garis","stasiun","konstanta","prediksi_proposal","datasets","titik","srgi","lagkorelasi","skenario","skenario_peta"].map(n => get(`data/${n}.json`)))
-.then(([R, S, L, G, ST, C, P, D, TT, SR, LK, SK, SKP]) => {
+Promise.all(["ringkasan","seri","peta_layer","garis","stasiun","konstanta","prediksi_proposal","datasets","titik","srgi","lagkorelasi","skenario","skenario_peta","peta_stats"].map(n => get(`data/${n}.json`)))
+.then(([R, S, L, G, ST, C, P, D, TT, SR, LK, SK, SKP, PS]) => {
   R._rasio = Math.round(R.phi_timur_apr / R.phi_barat_apr);
-  S0.D = {R, S, L, G, ST, C, P, D, TT, SR, LK, SK, SKP};
+  S0.D = {R, S, L, G, ST, C, P, D, TT, SR, LK, SK, SKP, PS};
   const qs = new URLSearchParams(location.search);
   S0.lang = qs.get("lang") === "en" || (!qs.get("lang") && bacaLokal("lang") === "en") ? "en" : "id";
   siapkanPeta(); siapkanSimulasi(); siapkanTab(); gantiBahasa(S0.lang);
@@ -232,6 +232,7 @@ function gambarPeta() {
   if (k === "k1_amp") S0.cot.k1.addTo(S0.map);
   if ($("frontChk").checked || k === "hu3") S0.front.addTo(S0.map);
   $("artiTeks").textContent = t("lapisan")[k][1];
+  $("artiDinamis").innerHTML = jelasPeta(k, m);
   $("legendImg").src = lay.legend; $("legendImg").alt = t("lapisan")[k][0];
 }
 function tampilTour(i) {
@@ -346,6 +347,7 @@ function hitungSimulasi() {
   const total = dphi + phiFW, naik = total > 0;
   $("gaugeMark").style.left = `${Math.max(0, Math.min(100, 50 + total / 1.2))}%`;
   $("simHasil").innerHTML = t("sim_hasil")(naik);
+  $("simJelas").innerHTML = jelasSim({Q, Wv, U, h, dS, heat, wind, tide, dphi, phiFW, total, C});
   const lhu3 = U > 0 ? Math.log10(h / U ** 3) : Infinity;
   $("simPasut").textContent = t("sim_pasut")(lhu3 < C.LOG_HU3_KRITIS);
   const id = S0.lang === "id";
@@ -624,6 +626,8 @@ function renderPembagian() {
 }
 
 // ---------------------------------------------------------------- halaman skenario El Niño / La Niña
+const MUSIM_FRASA = {id: {semua: "sepanjang tahun", peralihan1: "masa peralihan Maret–Mei", timur: "musim timur (Juni–September)", peralihan2: "masa peralihan Oktober–November", barat: "musim barat (Desember–Februari)"},
+  en: {semua: "all year", peralihan1: "the March–May transition", timur: "the east monsoon (June–September)", peralihan2: "the October–November transition", barat: "the west monsoon (December–February)"}};
 const MUSIM_SK = [["semua", "Sepanjang tahun", "All year"], ["peralihan1", "Peralihan Mar–Mei", "Transition Mar–May"], ["timur", "Monsun timur Jun–Sep", "East monsoon Jun–Sep"],
   ["peralihan2", "Peralihan Okt–Nov", "Transition Oct–Nov"], ["barat", "Monsun barat Des–Feb", "West monsoon Dec–Feb"]];
 S0.sk = {fase: "elnino", musim: "peralihan1", jeda: 5, lagSlider: 0};
@@ -680,15 +684,18 @@ function renderSkenario() {
     const key = `${S0.sk.jeda}_${S0.sk.fase}_${S0.sk.musim}`, src = SKP.peta[key], n = SKP.n_bulan[key];
     if (S0.skOverlay) S0.skMap.removeLayer(S0.skOverlay);
     S0.skOverlay = Lf.imageOverlay(src.file, src.bounds, {opacity: .9}).addTo(S0.skMap);
+    $("skenJelas").innerHTML = jelasSken(key); tandaiTitikSk();
     $("skenInfo").textContent = id ? `Rata-rata ${n} bulan. Oranye: lapisan lebih kuat dari normal; biru: lebih lemah (J/m³).${n < 6 ? " Jumlah bulan sedikit, tafsirkan dengan hati-hati." : ""}`
       : `Average of ${n} months. Orange: stronger layering than normal; blue: weaker (J/m³).${n < 6 ? " Few months; interpret with care." : ""}`;
   }
+  if (!S0.skKlik) { S0.skKlik = true; S0.skMap.on("click", e => { S0.skTitik = [e.latlng.lat, e.latlng.lng]; tandaiTitikSk(); }); }
   gambarPetaSk(); setTimeout(() => S0.skMap.invalidateSize(), 80);
   // deret waktu dengan slider jeda
   const geserOni = k => SK.waktu.map((_, i) => i - k >= 0 ? SK.oni[i - k] : null);
   const gambarDeret = () => { const k = S0.sk.lagSlider, r = SK.lag[k];
     $("jedaLbl").textContent = id ? `Geser ONI maju ${k} bulan` : `Shift ONI forward ${k} months`;
     $("jedaR").textContent = `r = ${fmt(r.phi_dalam, 2)}`;
+    $("jedaTeks").innerHTML = jelasJeda(k);
     Plotly.react("skenPlot1", [{x: SK.waktu, y: SK.phi_dalam_anom, type: "bar", name: id ? "Anomali φ perairan 60–100 m" : "φ anomaly, 60–100 m water",
         marker: {color: SK.fase.map(f => FW[f])}, hovertext: SK.fase.map(FN)},
       {x: SK.waktu, y: geserOni(k), name: k ? `ONI (+${k} ${id ? "bln" : "mo"})` : "ONI", yaxis: "y2", line: {color: W.ink, width: 1.5}}],
@@ -704,3 +711,152 @@ function renderSkenario() {
     LAY({xaxis: {title: id ? "Jeda setelah ONI (bulan)" : "Lag after ONI (months)", gridcolor: GRID, dtick: 1}, yaxis: {title: id ? "Korelasi dengan ONI" : "Correlation with ONI", gridcolor: GRID, zerolinecolor: W.ink}}), PLOT);
   $("skenCap3").textContent = id ? "Korelasi ONI dengan anomali beberapa besaran untuk jeda 0–12 bulan. Fluks panas merespons langsung, lapisan air menyusul beberapa bulan kemudian." : "Correlation of ONI with anomalies of several quantities at lags of 0–12 months. Heat flux responds immediately; layering follows months later.";
 }
+
+// ---------------------------------------------------------------- penjelasan dinamis (angka dari data/*.json)
+const sgn = (x, d = 1) => (x > 0 ? "+" : "") + fmt(x, d);
+const B = (x, d = 1, u = "") => `<span class="angka">${fmt(x, d)}${u}</span>`;
+function kotaDekat(lat, lon) {
+  let b = KOTA[0], dm = Infinity;
+  KOTA.forEach(k => { const e = (k[1] - lat) ** 2 + ((k[2] - lon) * Math.cos(lat * Math.PI / 180)) ** 2; if (e < dm) { dm = e; b = k; } });
+  return b[0];
+}
+const WIL_N = {id: {barat: "barat", tengah: "tengah", timur: "timur"}, en: {barat: "west", tengah: "central", timur: "east"}};
+function urutWilayah(st) { return ["barat", "tengah", "timur"].map(w => [w, st[w]]).sort((p, q) => q[1] - p[1]); }
+const ilmiah = isi => `<details><summary>${t("jelas_ilmiah")}</summary>${isi}</details>`;
+
+function jelasPeta(k, m) {
+  const {PS, S, R, C} = S0.D, id = S0.lang === "id", bl = t("bulan")[m - 1], wn = WIL_N[S0.lang], b = S.budget.domain, i = m - 1;
+  if (k === "phi") {
+    const st = PS.phi[i], u = urutWilayah(st), pk = st.pct_kelas, pS = Math.round(100 * S.phi_clim.phi_S[i] / (S.phi_clim.phi_T[i] + S.phi_clim.phi_S[i]));
+    const lemah = b.W[i] < 4.5;
+    return id ? `<p>Pada ${bl}: ${B(pk[0], 0, "%")} luas teraduk, ${B(pk[1], 0, "%")} berlapis lemah, ${B(pk[2], 0, "%")} berlapis, dan ${B(pk[3], 0, "%")} sangat berlapis. Lapisan terkuat di bagian ${wn[u[0][0]]} (rata-rata ${B(u[0][1], 0, " J/m³")}) dan terlemah di bagian ${wn[u[2][0]]} (${B(u[2][1], 0, " J/m³")}).</p>
+      <p>${lemah ? `Angin bulan ini lemah (${B(b.W[i], 1, " m/s")}), jadi pemanasan matahari lebih mudah membentuk lapisan.` : `Angin bulan ini cukup kencang (${B(b.W[i], 1, " m/s")}) dan mengaduk air, terutama di perairan dangkal.`}</p>` +
+      ilmiah(`<p>φ adalah energi yang dibutuhkan untuk mengaduk kolom air sampai rata: φ = (g/h)∫(ρ̄ − ρ)z dz [${REF_NO("SS12")}]. Makin besar φ, makin sulit air dasar tercampur dengan air permukaan.</p>
+      <p>Rata-rata wilayah kajian pada ${bl}: ${B(st.rata, 1, " J/m³")}; sekitar ${B(pS, 0, "%")} berasal dari perbedaan kadar garam, sisanya dari perbedaan suhu. Fluks panas ke laut ${B(b.Q[i], 0, " W/m²")}.</p>
+      <p class="kecil">Sumber: GLORYS12 2015–2024, perairan ≤ 100 m; batas kategori 10, 30, 60 J/m³.</p>`)
+      : `<p>In ${bl}: ${B(pk[0], 0, "%")} of the area is mixed, ${B(pk[1], 0, "%")} weakly layered, ${B(pk[2], 0, "%")} layered, and ${B(pk[3], 0, "%")} strongly layered. Layering is strongest in the ${wn[u[0][0]]} (mean ${B(u[0][1], 0, " J/m³")}) and weakest in the ${wn[u[2][0]]} (${B(u[2][1], 0, " J/m³")}).</p>
+      <p>${lemah ? `Winds are weak this month (${B(b.W[i], 1, " m/s")}), so solar heating builds layers more easily.` : `Winds are fairly strong this month (${B(b.W[i], 1, " m/s")}) and stir the water, especially in shallow areas.`}</p>` +
+      ilmiah(`<p>φ is the energy needed to mix the water column completely: φ = (g/h)∫(ρ̄ − ρ)z dz [${REF_NO("SS12")}]. The larger φ, the harder it is for bottom water to mix with surface water.</p>
+      <p>Study-area mean in ${bl}: ${B(st.rata, 1, " J/m³")}; about ${B(pS, 0, "%")} comes from salinity differences, the rest from temperature. Heat flux into the sea ${B(b.Q[i], 0, " W/m²")}.</p>
+      <p class="kecil">Source: GLORYS12 2015–2024, water ≤ 100 m; category limits 10, 30, 60 J/m³.</p>`);
+  }
+  if (k === "net") {
+    const st = PS.net[i];
+    return id ? `<p>Menurut teori sederhana, pada ${bl} lapisan cenderung menguat di ${B(st.pct_positif, 0, "%")} wilayah (pemanasan lebih kuat daripada pengadukan) dan melemah di sisanya.</p>
+      <p>${st.pct_positif > 50 ? "Ini masa ketika laut cenderung membentuk lapisan." : "Pengadukan oleh angin dan pasut lebih dominan bulan ini."}</p>` +
+      ilmiah(`<p>dφ/dt = αgQ/(2c<sub>p</sub>) − δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h − εkρ(4/3π)Û³/h [${REF_NO("SS12")}]. Rata-rata wilayah kajian pada ${bl}: pemanasan ${B(b.pemanasan[i], 1)}, angin −${B(b.angin[i], 1)}, pasut −${B(b.pasut[i], 1)} (×10⁻⁶ W/m³).</p>
+      <p>Teori satu dimensi ini melebih-lebihkan perubahan: kenaikan φ menurut teori sampai ${B(R.dphi_pred_maks, 1)} J/m³ per bulan, sedangkan di model laut GLORYS hanya ${B(R.dphi_glorys_maks, 1)}. Aliran horizontal dan air tawar, yang tidak ada dalam teori ini, ikut menentukan.</p>`)
+      : `<p>According to simple theory, in ${bl} layering tends to strengthen over ${B(st.pct_positif, 0, "%")} of the area (heating beats mixing) and weaken elsewhere.</p>
+      <p>${st.pct_positif > 50 ? "This is a period when the sea tends to build layers." : "Wind and tidal mixing dominate this month."}</p>` +
+      ilmiah(`<p>dφ/dt = αgQ/(2c<sub>p</sub>) − δk<sub>s</sub>ρ<sub>a</sub>⟨W³⟩/h − εkρ(4/3π)Û³/h [${REF_NO("SS12")}]. Study-area means in ${bl}: heating ${B(b.pemanasan[i], 1)}, wind −${B(b.angin[i], 1)}, tide −${B(b.pasut[i], 1)} (×10⁻⁶ W/m³).</p>
+      <p>This one-dimensional theory overstates change: it predicts φ rising up to ${B(R.dphi_pred_maks, 1)} J/m³ per month, while the GLORYS ocean model shows only ${B(R.dphi_glorys_maks, 1)}. Horizontal flow and fresh water, absent from this theory, also matter.</p>`);
+  }
+  if (k === "sss") {
+    const st = PS.sss[i], kt = kotaDekat(st.min.lat, st.min.lon), drho = C.RHO0 * C.BETA_S;
+    const pS = Math.round(100 * S.phi_clim.phi_S[i] / (S.phi_clim.phi_T[i] + S.phi_clim.phi_S[i]));
+    return id ? `<p>Pada ${bl}, kadar garam permukaan rata-rata ${B(st.rata, 2, " psu")}; paling tawar ${B(st.min.nilai, 2, " psu")} dekat ${kt}. Barat ${B(st.barat, 2)}, tengah ${B(st.tengah, 2)}, timur ${B(st.timur, 2)} psu.</p>
+      <p>Air yang lebih tawar lebih ringan dan mengapung di permukaan, sehingga ikut membentuk lapisan. Bulan ini sekitar ${B(pS, 0, "%")} kekuatan lapisan berasal dari perbedaan kadar garam.</p>` +
+      ilmiah(`<p>Selisih 1 psu mengubah densitas sekitar ρ₀β ≈ ${B(drho, 2, " kg/m³")} (β = ${C.BETA_S}). Sebagai pembanding, selisih suhu 1 °C mengubah densitas sekitar ρ₀α ≈ ${B(C.RHO0 * C.ALPHA, 2, " kg/m³")}.</p>
+      <p>Air tawar datang dari Laut Cina Selatan lewat Selat Karimata saat monsun barat [${REF_NO("G03")}][${REF_NO("X21")}] dan dari sungai-sungai besar.</p>`)
+      : `<p>In ${bl}, mean surface salinity is ${B(st.rata, 2, " psu")}; freshest ${B(st.min.nilai, 2, " psu")} near ${kt}. West ${B(st.barat, 2)}, central ${B(st.tengah, 2)}, east ${B(st.timur, 2)} psu.</p>
+      <p>Fresher water is lighter and floats at the surface, helping build layers. This month about ${B(pS, 0, "%")} of layering comes from salinity differences.</p>` +
+      ilmiah(`<p>A 1 psu difference changes density by about ρ₀β ≈ ${B(drho, 2, " kg/m³")} (β = ${C.BETA_S}). For comparison, 1 °C changes density by about ρ₀α ≈ ${B(C.RHO0 * C.ALPHA, 2, " kg/m³")}.</p>
+      <p>Fresh water comes from the South China Sea through the Karimata Strait in the west monsoon [${REF_NO("G03")}][${REF_NO("X21")}] and from large rivers.</p>`);
+  }
+  if (k === "hu3") {
+    const st = PS.hu3, kt = kotaDekat(st.min.lat, st.min.lon);
+    return id ? `<p>Sekitar ${B(st.pct_teraduk, 0, "%")} wilayah kajian cukup diaduk pasang surut sampai dasar sepanjang tahun (warna cokelat), terutama di selat dan pantai dangkal; nilai terendah dekat ${kt}. Di wilayah lain, arus pasut terlalu lemah untuk melawan pembentukan lapisan.</p>` +
+      ilmiah(`<p>Kriteria Simpson–Hunter: air teraduk pasut bila log₁₀(h/U³) < ${fmt(C.LOG_HU3_KRITIS, 1)}, dengan h kedalaman (m) dan U kecepatan arus pasut (m/s) [${REF_NO("SH74")}][${REF_NO("PG78")}]. Rata-rata wilayah kajian ${B(st.rata, 2)}.</p>
+      <p>Di Laut Jawa, garis batas ini hampir tidak tampak pada suhu permukaan satelit, karena lapisan di sini banyak ditentukan kadar garam, bukan hanya suhu.</p>`)
+      : `<p>About ${B(st.pct_teraduk, 0, "%")} of the study area is mixed to the seabed by tides all year (brown), mostly in straits and shallow coasts; the lowest value is near ${kt}. Elsewhere tidal currents are too weak to resist layering.</p>` +
+      ilmiah(`<p>Simpson–Hunter criterion: water is tidally mixed when log₁₀(h/U³) < ${fmt(C.LOG_HU3_KRITIS, 1)}, with h depth (m) and U tidal current speed (m/s) [${REF_NO("SH74")}][${REF_NO("PG78")}]. Study-area mean ${B(st.rata, 2)}.</p>
+      <p>In the Java Sea this boundary is barely visible in satellite surface temperature, because layering here depends strongly on salinity, not only temperature.</p>`);
+  }
+  if (k === "ueff") {
+    const st = PS.ueff, kt = kotaDekat(st.maks.lat, st.maks.lon);
+    return id ? `<p>Arus pasang surut rata-rata ${B(st.rata, 2, " m/s")}; terkuat ${B(st.maks.nilai, 2, " m/s")} dekat ${kt}. Sekitar ${B(st.pct_kuat, 0, "%")} wilayah punya arus lebih dari 0,3 m/s.</p>
+      <p>Daya aduk arus naik sebanding pangkat tiga kecepatannya: arus dua kali lebih cepat mengaduk delapan kali lebih kuat.</p>` +
+      ilmiah(`<p>U<sub>eff</sub> = ((3π/4)⟨|u|³⟩)<sup>1/3</sup> dari sintesis arus M2, S2, K1, O1 TPXO10 selama 30 hari [${REF_NO("EE02")}]. Median ${B(R.ueff_median, 2, " m/s")}, sekitar ${B(R.ueff_median / 0.1, 1)} kali perkiraan awal 0,1 m/s.</p>`)
+      : `<p>Mean tidal current ${B(st.rata, 2, " m/s")}; strongest ${B(st.maks.nilai, 2, " m/s")} near ${kt}. About ${B(st.pct_kuat, 0, "%")} of the area has currents above 0.3 m/s.</p>
+      <p>Mixing power grows with the cube of speed: a current twice as fast mixes eight times as strongly.</p>` +
+      ilmiah(`<p>U<sub>eff</sub> = ((3π/4)⟨|u|³⟩)<sup>1/3</sup> from a 30-day synthesis of TPXO10 M2, S2, K1, O1 currents [${REF_NO("EE02")}]. Median ${B(R.ueff_median, 2, " m/s")}, about ${B(R.ueff_median / 0.1, 1)} times the initial estimate of 0.1 m/s.</p>`);
+  }
+  if (k === "formzahl") {
+    const p = PS.formzahl.pct_tipe;
+    return id ? `<p>Di wilayah kajian, ${B(p[3], 0, "%")} pasang sekali sehari, ${B(p[2], 0, "%")} campuran condong sekali sehari, ${B(p[1], 0, "%")} campuran condong dua kali sehari, dan ${B(p[0], 0, "%")} dua kali sehari. Jadi sebagian besar Laut Jawa hanya mengalami satu kali pasang setiap hari.</p>` +
+      ilmiah(`<p>Formzahl F = (K1 + O1)/(M2 + S2); F ≤ 0,25 semidiurnal, 0,25–1,5 campuran condong semidiurnal, 1,5–3 campuran condong diurnal, > 3 diurnal. Dominasi diurnal di Laut Jawa sudah dicatat Wyrtki [${REF_NO("W61")}]. Titik amfidromik M2 di ${fmt(-R.amf_m2_lat, 2)}° LS, ${fmt(R.amf_m2_lon, 2)}° BT.</p>`)
+      : `<p>In the study area, ${B(p[3], 0, "%")} has one high tide a day, ${B(p[2], 0, "%")} mixed mainly diurnal, ${B(p[1], 0, "%")} mixed mainly semidiurnal, and ${B(p[0], 0, "%")} two a day. Most of the Java Sea has just one high tide each day.</p>` +
+      ilmiah(`<p>Formzahl F = (K1 + O1)/(M2 + S2); F ≤ 0.25 semidiurnal, 0.25–1.5 mixed mainly semidiurnal, 1.5–3 mixed mainly diurnal, > 3 diurnal. Diurnal dominance in the Java Sea was noted by Wyrtki [${REF_NO("W61")}]. M2 amphidrome at ${fmt(-R.amf_m2_lat, 2)}° S, ${fmt(R.amf_m2_lon, 2)}° E.</p>`);
+  }
+  // m2_amp atau k1_amp
+  const st = PS[k], ko = k === "m2_amp" ? "M2" : "K1", kt = kotaDekat(st.maks.lat, st.maks.lon), kn = kotaDekat(st.min.lat, st.min.lon);
+  return id ? `<p>Tinggi pasang surut ${ko} (${ko === "M2" ? "dua kali sehari" : "sekali sehari"}) rata-rata ${B(st.rata, 2, " m")}; tertinggi ${B(st.maks.nilai, 2, " m")} dekat ${kt}, terendah ${B(st.min.nilai, 2, " m")} dekat ${kn}${ko === "M2" ? ", yaitu sekitar titik amfidromik" : ""}.</p>
+    <p>Garis magenta menghubungkan tempat yang pasangnya terjadi pada jam yang sama${ko === "M2" ? "; garis-garis itu berputar di sekitar titik dengan pasang hampir nol (titik amfidromik)" : ""}.</p>` +
+    ilmiah(`<p>Pasut merambat sebagai gelombang Kelvin dengan kecepatan c = √(gh) ≈ 20 m/s untuk h ≈ 40 m; jari-jari Rossby R = c/f jauh lebih lebar daripada Laut Jawa, sehingga efek rotasi lemah [${REF_NO("G82")}]. Data: TPXO10-atlas-v2 [${REF_NO("EE02")}].</p>`)
+    : `<p>${ko} tide height (${ko === "M2" ? "twice daily" : "once daily"}) averages ${B(st.rata, 2, " m")}; highest ${B(st.maks.nilai, 2, " m")} near ${kt}, lowest ${B(st.min.nilai, 2, " m")} near ${kn}${ko === "M2" ? ", around the amphidromic point" : ""}.</p>
+    <p>Magenta lines join places where high tide occurs at the same hour${ko === "M2" ? "; they rotate around a point of almost no tide (the amphidrome)" : ""}.</p>` +
+    ilmiah(`<p>The tide travels as a Kelvin wave at c = √(gh) ≈ 20 m/s for h ≈ 40 m; the Rossby radius R = c/f is much wider than the Java Sea, so rotation effects are weak [${REF_NO("G82")}]. Data: TPXO10-atlas-v2 [${REF_NO("EE02")}].</p>`);
+}
+
+function jelasSim(v) {
+  const {S} = S0.D, id = S0.lang === "id", C = v.C, b = S.budget.domain;
+  const kWind = C.DELTA_WIND * C.KS_WIND * C.RHO_A * (6 / Math.PI), kTide = C.EPS_TIDE * C.K_BED * C.RHO0 * (4 / (3 * Math.PI));
+  const sisa = v.heat - v.tide, Wkrit = sisa > 0 ? Math.cbrt(sisa * v.h / kWind) : 0, Ukrit = Math.cbrt(v.h / 10 ** C.LOG_HU3_KRITIS);
+  const suku = [["heat", v.heat], ["wind", v.wind], ["tide", v.tide]].sort((p, q) => q[1] - p[1])[0][0];
+  const nm = id ? {heat: "pemanasan matahari", wind: "pengadukan angin", tide: "pengadukan pasang surut"} : {heat: "solar heating", wind: "wind mixing", tide: "tidal mixing"};
+  let mirip = 0, dmin = Infinity; b.Q.forEach((q, i) => { const d = ((q - v.Q) / 60) ** 2 + ((b.W[i] - v.Wv) / 1.5) ** 2; if (d < dmin) { dmin = d; mirip = i; } });
+  const hariFW = v.heat > 0 && v.phiFW > 0 ? v.phiFW / (v.heat * 86400) : null, bl = t("bulan")[mirip];
+  return id ? `<p>Yang paling berpengaruh di kondisi ini adalah <b>${nm[suku]}</b>. ${v.dphi > 0 ? `Pemanasan menang, sehingga lapisan menguat sekitar ${B(v.dphi, 0, " J/m³")} dalam sebulan.` : `Pengadukan menang, sehingga lapisan yang ada terkikis (kemampuan mengaduk berlebih ${B(-v.dphi, 0, " J/m³")} per bulan).`}
+      ${sisa > 0 ? `Agar air teraduk kembali, angin perlu minimal <b>${fmt(Wkrit, 1)} m/s</b>${v.Wv >= Wkrit ? " (sudah terpenuhi)" : ""}.` : "Arus pasang surut saja sudah cukup melawan pemanasan."}</p>
+      <p>Kondisi Q dan angin ini paling mirip rata-rata bulan <b>${bl}</b>.${v.dS > 0 ? ` Air permukaan yang ${fmt(v.dS, 1)} psu lebih tawar langsung menambah lapisan ${B(v.phiFW, 0, " J/m³")}${hariFW ? `, setara ${B(hariFW, 0, " hari")} pemanasan` : ""}.` : ""}</p>` +
+    ilmiah(`<p>Budget φ [${REF_NO("SS12")}]: pemanasan αgQ/(2c<sub>p</sub>) = ${B(v.heat * 1e6, 2)}, angin δk<sub>s</sub>ρ<sub>a</sub>(6/π)W³/h = ${B(v.wind * 1e6, 2)}, pasut εkρ(4/3π)Û³/h = ${B(v.tide * 1e6, 2)} (×10⁻⁶ W/m³).</p>
+      <p>Angin kritis W* = [(pemanasan − pasut)·h / (δk<sub>s</sub>ρ<sub>a</sub>·6/π)]<sup>1/3</sup> = ${B(Wkrit, 1, " m/s")}. Arus pasut kritis menurut kriteria Simpson–Hunter [${REF_NO("SH74")}]: U* = (h/10<sup>${fmt(C.LOG_HU3_KRITIS, 1)}</sup>)<sup>1/3</sup> = ${B(Ukrit, 2, " m/s")} untuk h = ${fmt(v.h, 0)} m; arus sekarang ${fmt(v.U, 2)} m/s ${v.U >= Ukrit ? "sudah melampauinya" : "masih di bawahnya"}.</p>
+      <p>Teori ini satu dimensi: aliran horizontal tidak dihitung, jadi angkanya menunjukkan arah dan orde besar, bukan nilai pasti.</p>`)
+    : `<p>The strongest factor here is <b>${nm[suku]}</b>. ${v.dphi > 0 ? `Heating wins, so layering strengthens by about ${B(v.dphi, 0, " J/m³")} in a month.` : `Mixing wins, so existing layering is eroded (surplus mixing ${B(-v.dphi, 0, " J/m³")} per month).`}
+      ${sisa > 0 ? `To mix the water again, wind needs to reach at least <b>${fmt(Wkrit, 1)} m/s</b>${v.Wv >= Wkrit ? " (already met)" : ""}.` : "Tidal currents alone already outweigh heating."}</p>
+      <p>These heat-flux and wind values are closest to an average <b>${bl}</b>.${v.dS > 0 ? ` Surface water ${fmt(v.dS, 1)} psu fresher adds ${B(v.phiFW, 0, " J/m³")} of layering at once${hariFW ? `, equal to ${B(hariFW, 0, " days")} of heating` : ""}.` : ""}</p>` +
+    ilmiah(`<p>φ budget [${REF_NO("SS12")}]: heating αgQ/(2c<sub>p</sub>) = ${B(v.heat * 1e6, 2)}, wind δk<sub>s</sub>ρ<sub>a</sub>(6/π)W³/h = ${B(v.wind * 1e6, 2)}, tide εkρ(4/3π)Û³/h = ${B(v.tide * 1e6, 2)} (×10⁻⁶ W/m³).</p>
+      <p>Critical wind W* = [(heating − tide)·h / (δk<sub>s</sub>ρ<sub>a</sub>·6/π)]<sup>1/3</sup> = ${B(Wkrit, 1, " m/s")}. Critical tidal current from the Simpson–Hunter criterion [${REF_NO("SH74")}]: U* = (h/10<sup>${fmt(C.LOG_HU3_KRITIS, 1)}</sup>)<sup>1/3</sup> = ${B(Ukrit, 2, " m/s")} for h = ${fmt(v.h, 0)} m; the current ${fmt(v.U, 2)} m/s ${v.U >= Ukrit ? "already exceeds it" : "is still below it"}.</p>
+      <p>This theory is one-dimensional: horizontal flow is ignored, so the numbers show direction and order of magnitude, not exact values.</p>`);
+}
+
+function jelasSken(key) {
+  const {SKP, SK} = S0.D, id = S0.lang === "id", st = SKP.stat[key], n = SKP.n_bulan[key], wn = WIL_N[S0.lang];
+  const [jd, fs, ms] = key.split("_"), el = fs === "elnino", mus = MUSIM_FRASA[S0.lang][ms];
+  const u = ["barat", "tengah", "timur"].map(w => [w, st[w]]).sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0];
+  const sq = SK.komposit.find(r => r.periode.startsWith("semua") && r.variabel === "Q"), q = el ? sq.elnino_rata : sq.lanina_rata;
+  const kecil = Math.abs(st.rata) < 2, fn = el ? "El Niño" : "La Niña";
+  const waktu = id ? (+jd ? `${jd} bulan setelah ${fn}` : `Selama ${fn}`) : (+jd ? `${jd} months after ${fn}` : `During ${fn}`);
+  return id ? `<p>${waktu}, ${ms === "semua" ? "" : "pada "}${mus}, lapisan air rata-rata <span class="angka">${sgn(st.rata)} J/m³</span> dibanding normal${st.rata > 0 ? " (lebih kuat)" : " (lebih lemah)"}. ${B(st.pct_positif, 0, "%")} wilayah menguat; perubahan terbesar di bagian ${wn[u[0]]} (${sgn(u[1])} J/m³).</p>
+      <p>${kecil ? "Bedanya kecil dibanding perubahan musiman (sekitar 50 J/m³)." : "Bedanya cukup terasa, walau tetap lebih kecil dari perubahan musiman (sekitar 50 J/m³)."} ${el ? "Saat El Niño, awan di atas Indonesia cenderung berkurang sehingga lebih banyak panas matahari masuk ke laut" : "Saat La Niña, awan dan hujan cenderung bertambah sehingga panas yang masuk ke laut berkurang"} (rata-rata ${sgn(q)} W/m²).</p>` +
+    ilmiah(`<p>Peta ini rata-rata anomali φ (nilai bulan itu dikurangi rata-rata bulan yang sama 2015–2024) pada ${B(n, 0)} bulan ketika fase ENSO ${+jd ? `${jd} bulan sebelumnya` : "pada bulan itu"} adalah ${fn} (ONI ${el ? "≥ +0,5" : "≤ −0,5"} °C selama ≥ 5 musim) [${REF_NO("CPC")}]. Hanya ${B(st.pct_kuat, 0, "%")} wilayah berubah lebih dari 5 J/m³. Nilai terbesar ${sgn(st.maks.nilai)} dekat ${kotaDekat(st.maks.lat, st.maks.lon)}, terkecil ${sgn(st.min.nilai)} dekat ${kotaDekat(st.min.lat, st.min.lon)}.</p>
+      ${n < 6 ? "<p><b>Perhatian:</b> jumlah bulannya sedikit, jadi pola ini mudah dipengaruhi satu kejadian saja.</p>" : ""}`)
+    : `<p>${waktu}, ${ms === "semua" ? "" : "in "}${mus}, layering averages <span class="angka">${sgn(st.rata)} J/m³</span> relative to normal${st.rata > 0 ? " (stronger)" : " (weaker)"}. ${B(st.pct_positif, 0, "%")} of the area strengthens; the largest change is in the ${wn[u[0]]} (${sgn(u[1])} J/m³).</p>
+      <p>${kecil ? "The difference is small compared with the seasonal change (about 50 J/m³)." : "The difference is noticeable, though still smaller than the seasonal change (about 50 J/m³)."} ${el ? "During El Niño, cloud over Indonesia tends to decrease, so more solar heat enters the sea" : "During La Niña, cloud and rain tend to increase, so less heat enters the sea"} (mean ${sgn(q)} W/m²).</p>` +
+    ilmiah(`<p>This map is the mean φ anomaly (the month's value minus the 2015–2024 mean for that month) over ${B(n, 0)} months when the ENSO phase ${+jd ? `${jd} months earlier` : "in that month"} was ${fn} (ONI ${el ? "≥ +0.5" : "≤ −0.5"} °C for ≥ 5 seasons) [${REF_NO("CPC")}]. Only ${B(st.pct_kuat, 0, "%")} of the area changes by more than 5 J/m³. Largest ${sgn(st.maks.nilai)} near ${kotaDekat(st.maks.lat, st.maks.lon)}, smallest ${sgn(st.min.nilai)} near ${kotaDekat(st.min.lat, st.min.lon)}.</p>
+      ${n < 6 ? "<p><b>Caution:</b> few months are averaged, so one event can dominate the pattern.</p>" : ""}`);
+}
+
+function tandaiTitikSk() {
+  const el = $("skenTitik"), id = S0.lang === "id";
+  if (!S0.skTitik) { el.innerHTML = `<p class="kecil">${id ? "Klik titik di peta untuk melihat nilainya." : "Click a point on the map to see its value."}</p>`; return; }
+  const [lat, lon] = S0.skTitik, G = S0.D.SKP.grid, key = `${S0.sk.jeda}_${S0.sk.fase}_${S0.sk.musim}`;
+  if (S0.skPenanda) S0.skMap.removeLayer(S0.skPenanda);
+  S0.skPenanda = window.L.circleMarker([lat, lon], {radius: 8, color: W.mark, weight: 4, fillColor: W.navy, fillOpacity: 1, interactive: false}).addTo(S0.skMap);
+  const luar = lat < -7 || lat > -3 || lon < 106 || lon > 115;
+  const i = indeksTerdekat(G.lat, lat), j = indeksTerdekat(G.lon, lon), v = luar ? null : G.nilai[key][i][j];
+  const pos = `${fmt(Math.abs(lat), 2)}° ${id ? "LS" : "S"}, ${fmt(lon, 2)}° ${id ? "BT" : "E"}`;
+  if (v === null) { el.innerHTML = `<h4>${pos}</h4><p class="kecil">${luar ? t("kartu_luar") : t("kartu_darat")}</p>`; return; }
+  const arti = id ? (v > 5 ? "lapisan nyata lebih kuat dari normal; air dasar lebih mudah terputus dari permukaan." : v < -5 ? "lapisan nyata lebih lemah dari normal; air lebih mudah teraduk." : "hampir sama dengan kondisi normal.")
+    : (v > 5 ? "layering is clearly stronger than normal; bottom water is more easily cut off." : v < -5 ? "layering is clearly weaker than normal; water mixes more easily." : "close to normal conditions.");
+  el.innerHTML = `<h4>${pos}</h4><p><span class="angka">${sgn(v)} J/m³</span> ${id ? "dibanding normal" : "relative to normal"}: ${arti}</p><p class="kecil">${id ? "Dekat" : "Near"} ${kotaDekat(lat, lon)}.</p>`;
+}
+
+function jelasJeda(k) {
+  const SK = S0.D.SK, id = S0.lang === "id", r = SK.lag[k].phi_dalam, best = SK.lag.reduce((p, c) => c.phi_dalam > p.phi_dalam ? c : p);
+  const dekat = SK.lag.filter(x => x.phi_dalam >= best.phi_dalam - 0.01).map(x => x.lag_bulan), a = Math.min(...dekat), z = Math.max(...dekat);
+  if (dekat.includes(k)) return id ? `Pada jeda ${k} bulan, naik-turun ONI paling sejalan dengan lapisan air perairan dalam (r = ${fmt(r, 2)}). Inilah waktu yang dibutuhkan panas tambahan untuk menumpuk di lapisan atas.` : `At a ${k}-month lag, ONI lines up best with deep-water layering (r = ${fmt(r, 2)}). This is how long extra heat takes to build up in the upper layer.`;
+  if (k < a) return id ? `Pada jeda ${k} bulan, kecocokannya masih lemah (r = ${fmt(r, 2)}): lapisan air belum sempat merespons panas tambahan. Coba geser ke ${a}–${z} bulan.` : `At a ${k}-month lag the match is still weak (r = ${fmt(r, 2)}): layering has not yet responded to the extra heat. Try ${a}–${z} months.`;
+  return id ? `Pada jeda ${k} bulan, kecocokannya menurun lagi (r = ${fmt(r, 2)}): puncak respons sudah lewat dan musim berikutnya ikut mempengaruhi.` : `At a ${k}-month lag the match declines again (r = ${fmt(r, 2)}): the peak response has passed and the next season takes over.`;
+}
+

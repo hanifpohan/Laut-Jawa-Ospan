@@ -224,3 +224,14 @@ footer .wrap{padding-top:18px;padding-bottom:28px}
 /* referensi */
 .referensi{padding-left:1.6em;font-size:14px;line-height:1.55}
 .referensi li{margin:0 0 6px}
+
+/* penjelasan dinamis */
+.jelas{font-size:14.5px;line-height:1.55;margin-top:8px}
+.jelas p{margin:0 0 8px}
+.jelas details{margin-top:6px;border-top:1px solid var(--rule);padding-top:6px}
+.jelas details summary{cursor:pointer;font-weight:700;color:var(--deep);font-size:14px}
+.jelas details p,.jelas details li{font-size:13.5px;color:var(--ink2)}
+.jelas .angka{font-weight:700;color:var(--ink)}
+.jelas-kotak{background:var(--white);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;margin:10px 0}
+.jelas-kotak h4{margin:0 0 4px;font-size:15px}
+.jelas-kotak:empty{display:none}
