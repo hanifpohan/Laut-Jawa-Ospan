@@ -34,6 +34,7 @@
 <section class="tab" id="tab-beranda" role="tabpanel">
   <div class="wrap">
     <h1 data-i18n="judul"></h1>
+    <p class="latar" id="latar"></p>
     <p class="jawab" id="jawab"></p>
     <figure class="diagram"><div id="diagram"></div><figcaption id="diagramCap"></figcaption></figure>
     <figure class="strip"><div id="strip"></div><figcaption id="stripCap"></figcaption></figure>
@@ -77,8 +78,7 @@
 <!-- FAQ -->
 <section class="tab" id="tab-faq" role="tabpanel" hidden>
   <div class="wrap">
-    <h1 data-i18n="tab_faq"></h1>
-    <p class="jawab kecil2" data-i18n="faq_intro"></p>
+    <h1 data-i18n="faq_judul"></h1>
     <div id="faqList" class="faq"></div>
     <h2 data-i18n="glosarium_judul"></h2>
     <dl id="glosarium" class="glosarium"></dl>
@@ -108,8 +108,6 @@
   <div class="wrap lebar">
     <h1 data-i18n="tab_teknis"></h1>
     <p class="jawab kecil2" data-i18n="teknis_intro"></p>
-    <h3 data-i18n="panel_peta"></h3>
-    <div id="panelList"></div>
 
     <h2 id="t-stasiun" data-i18n="sub_stasiun"></h2>
     <label class="pilih"><span data-i18n="label_stasiun">Stasiun</span> <select id="stasiunSel"></select></label>
@@ -118,6 +116,8 @@
       <figure><div id="spekPlot" class="plot"></div><figcaption id="spekCap"></figcaption></figure>
       <div id="harmTabel"></div>
     </div>
+    <h3 data-i18n="sub_lag"></h3>
+    <figure><div id="lagPlot" class="plot"></div><figcaption id="lagCap"></figcaption></figure>
     <h3 data-i18n="sub_srgi"></h3>
     <p id="srgiIntro" class="kecil"></p>
     <div id="srgiTabel"></div>
@@ -138,13 +138,23 @@
     <div class="catatan" id="gagal"></div>
 
     <h2 id="t-skenario" data-i18n="sub_skenario"></h2>
-    <div class="catatan" id="skenario" data-i18n="skenario_kosong"></div>
+    <div id="skenario" class="prose"></div>
+    <div class="dua">
+      <figure><div id="skenPlot1" class="plot"></div><figcaption id="skenCap1"></figcaption></figure>
+      <figure><div id="skenPlot2" class="plot"></div><figcaption id="skenCap2"></figcaption></figure>
+    </div>
+    <div class="catatan" id="skenCatatan"></div>
+
+    <h2 id="t-rekom" data-i18n="sub_rekom"></h2>
+    <div id="rekom" class="prose"></div>
 
     <h2 id="t-metode" data-i18n="sub_metode"></h2>
     <div id="datasetTabel"></div>
     <div id="metodeTeks" class="prose"></div>
     <h3 data-i18n="pembagian"></h3>
     <p data-i18n="pembagian_kosong"></p>
+    <h3 data-i18n="panel_peta"></h3>
+    <div id="panelList"></div>
   </div>
 </section>
 </main>

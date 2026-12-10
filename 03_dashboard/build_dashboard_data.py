@@ -48,7 +48,8 @@ def bersih(x):
     return [None if not np.isfinite(v) else round(float(v), 4) for v in a.ravel()]
 
 def peta_png(da, nama, vmin, vmax, cmap, lat="latitude", lon="longitude", log=False):
-    """simpan field 2D sebagai PNG transparan + batas geografis untuk Leaflet imageOverlay"""
+    """simpan field 2D sebagai PNG transparan + batas geografis untuk Leaflet imageOverlay.
+    Seluruh domain unduhan disimpan; di dashboard bagian di luar domain kasus dipudarkan sebagai konteks."""
     da = da.sortby(lat, ascending=False)
     arr = da.values.astype(float)
     norm = NORMS.get(cmap, mcolors.Normalize(vmin=vmin, vmax=vmax))
@@ -59,6 +60,11 @@ def peta_png(da, nama, vmin, vmax, cmap, lat="latitude", lon="longitude", log=Fa
     dla = abs(la[1] - la[0]) / 2; dlo = abs(lo[1] - lo[0]) / 2
     return {"file": f"data/maps/{nama}.png?v={VERSI}",
             "bounds": [[float(la.min() - dla), float(lo.min() - dlo)], [float(la.max() + dla), float(lo.max() + dlo)]]}
+
+def potong(da, lat, lon):
+    """potong ke domain kasus (dipakai untuk statistik wilayah kajian)"""
+    return da.where((da[lat] >= K["lat_min"]) & (da[lat] <= K["lat_max"]) &
+                    (da[lon] >= K["lon_min"]) & (da[lon] <= K["lon_max"]), drop=True)
 
 def kontur_geojson(da, level, lat="lat", lon="lon", mask=None):
     fig, ax = plt.subplots()
@@ -171,6 +177,7 @@ harm = pd.read_csv(DER / "tidegauge_harmonics.csv")
 val = pd.read_csv(DER / "cotidal_validasi.csv")
 hourly = pd.read_csv(DER / "tidegauge_hourly_2024.csv", index_col=0, parse_dates=True)
 stas = []
+LP = {}
 for r in summ.itertuples():
     y = hourly[r.stasiun]
     t = y.dropna()
@@ -180,6 +187,7 @@ for r in summ.itertuples():
     yi = y.interpolate(limit=6).dropna()
     f, p = signal.welch(yi.values, fs=24.0, nperseg=24 * 60)
     lp = resid.rolling(25, center=True, min_periods=20).mean()
+    LP[r.stasiun] = (lp, r.lat, r.lon)
     stas.append(dict(nama=r.stasiun, kode=r.kode, lat=r.lat, lon=r.lon, sensor=r.sensor,
                      jam_valid_pct=r.jam_valid_pct, formzahl=r.formzahl, tipe=r.tipe_pasut,
                      waktu=[s.strftime("%Y-%m-%dT%H") for s in y.index],
@@ -189,6 +197,28 @@ for r in summ.itertuples():
                      harmonik=harm[harm.stasiun == r.stasiun][["konstituen", "amplitudo_m", "fase_deg_utc", "amp_ci95", "fase_ci95"]].round(4).to_dict("records"),
                      validasi=val[val.stasiun == r.stasiun].round(3).to_dict("records")))
 simpan("stasiun.json", stas)
+
+# ---------------------------------------------------------------- lag-korelasi residu antarstasiun (panel 3)
+# Residu terfilter 25 jam dikurangi rerata bergerak 20 hari -> pita ~1-20 hari (cuaca/angin, gelombang terjebak pantai).
+# Hanya 1 Jan - 15 Nov 2024 karena loncatan datum Jakarta setelah 18 Nov 2024 belum dikoreksi.
+# Lag positif: stasiun kedua tertinggal dari stasiun pertama.
+LAGS = np.arange(-96, 97)
+lk_rows, lk_json = [], []
+nm = list(LP)
+for a_ in range(len(nm)):
+    for b_ in range(a_ + 1, len(nm)):
+        A, la1, lo1 = LP[nm[a_]]; B, la2, lo2 = LP[nm[b_]]
+        A = (A - A.rolling(480, center=True, min_periods=240).mean())[:"2024-11-15"]
+        B = (B - B.rolling(480, center=True, min_periods=240).mean())[:"2024-11-15"]
+        rr = [float(A.corr(B.shift(-k))) for k in LAGS]
+        i = int(np.nanargmax(rr)); dkm = float(np.hypot(la2 - la1, (lo2 - lo1) * np.cos(np.deg2rad((la1 + la2) / 2))) * 111.0)
+        lk_rows.append(dict(stasiun_1=nm[a_], stasiun_2=nm[b_], lag_terbaik_jam=int(LAGS[i]), r_maks=round(rr[i], 3),
+                            r_lag0=round(rr[len(LAGS) // 2], 3), jarak_km=round(dkm), n_jam=int((A.notna() & B.notna()).sum())))
+        lk_json.append(dict(pasangan=f"{nm[a_]} – {nm[b_]}", lag=LAGS.tolist(), r=bersih(rr), lag_terbaik=int(LAGS[i]),
+                            r_maks=round(rr[i], 3), jarak_km=round(dkm)))
+pd.DataFrame(lk_rows).to_csv(DER / "lagkorelasi_residu.csv", index=False)
+simpan("lagkorelasi.json", lk_json)
+print(pd.DataFrame(lk_rows).to_string())
 
 # ---------------------------------------------------------------- stasiun SRGI sisi Kalimantan (p1c_srgi_validasi.py)
 sv = pd.read_csv(DER / "srgi_validasi.csv")
@@ -286,6 +316,23 @@ ringkas = {
 }
 F = cot.formzahl.sel(lat=slice(K["lat_min"], K["lat_max"]), lon=slice(K["lon_min"], K["lon_max"]))
 ringkas["persen_diurnal"] = round(100 * float((F > 1.5).sum() / F.notnull().sum()))
+# ---------------------------------------------------------------- skenario tambahan H8: ENSO (p7_skenario_enso.py)
+eb = pd.read_csv(DER / "skenario_enso_bulanan.csv", parse_dates=["waktu"])
+ek = pd.read_csv(DER / "skenario_enso_komposit.csv")
+simpan("skenario.json", dict(
+    waktu=eb.waktu.dt.strftime("%Y-%m").tolist(), oni=bersih(eb.oni), fase=eb.fase.tolist(),
+    phi_dalam=bersih(eb.phi_dalam), phi_dalam_anom=bersih(eb.phi_dalam_anom), phi_anom=bersih(eb.phi_anom),
+    Q_anom=bersih(eb.Q_anom), W_anom=bersih(eb.W_anom),
+    phi_dalam_rata=round(float(eb.phi_dalam.mean()), 1),
+    phi_dalam_rentang_musiman=round(float(eb.groupby(eb.waktu.dt.month).phi_dalam.mean().agg(lambda x: x.max() - x.min())), 1),
+    komposit=ek.to_dict("records"), lag=pd.read_csv(DER / "skenario_enso_lag.csv").to_dict("records")))
+
+# latar belakang Beranda: kedalaman dan luas wilayah kajian (GEBCO di grid GLORYS, dibobot cos lintang)
+hk = potong(hz, "latitude", "longitude")
+wk = (np.cos(np.deg2rad(hk.latitude)) * xr.ones_like(hk)).where(hk.notnull())
+ringkas["h_rata_m"] = round(float((hk * wk).sum() / wk.sum()))
+ringkas["persen_lt40"] = round(100 * float(wk.where(hk < 40).sum() / wk.sum()))
+ringkas["luas_ribu_km2"] = int(round(float(wk.sum()) * (111.32 / 12) ** 2 / 1000, -1))
 simpan("ringkasan.json", ringkas)
 print("selesai:", sorted(p.name for p in OUT.iterdir()))
 print(json.dumps(ringkas, ensure_ascii=False, indent=1))

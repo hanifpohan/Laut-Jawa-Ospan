@@ -30,6 +30,7 @@ code{font-size:.92em;background:var(--shoal-tint);padding:0 4px;border-radius:3p
 h1{font:600 clamp(32px,4.2vw,50px)/1.1 var(--serif);margin:0 0 16px;max-width:20ch;letter-spacing:-.01em}
 h2{font:600 28px/1.25 var(--serif);margin:48px 0 12px;padding-top:28px;border-top:1px solid var(--rule)}
 h3{font:600 18px/1.3 var(--serif);margin:24px 0 8px}
+.latar{font-size:17px;line-height:1.65;max-width:42em;margin:0 0 18px;color:var(--ink)}
 .jawab{font:400 21px/1.5 var(--serif);max-width:40em;margin:0 0 26px}
 .jawab.kecil2{font-size:18px;color:var(--ink2)}
 .kecil{font-size:14px;color:var(--ink2)}

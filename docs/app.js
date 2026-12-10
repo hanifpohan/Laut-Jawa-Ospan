@@ -32,10 +32,10 @@ const LAY = (extra = {}) => Object.assign({margin: {l: 56, r: 12, t: 8, b: 44},
 const kelas = (phi, C) => phi === null ? null : phi < C.PHI_KELAS[0] ? 0 : phi < C.PHI_KELAS[1] ? 1 : phi < C.PHI_KELAS[2] ? 2 : 3;
 
 // ---------------------------------------------------------------- muat data
-Promise.all(["ringkasan","seri","peta_layer","garis","stasiun","konstanta","prediksi_proposal","datasets","titik","srgi"].map(n => get(`data/${n}.json`)))
-.then(([R, S, L, G, ST, C, P, D, TT, SR]) => {
+Promise.all(["ringkasan","seri","peta_layer","garis","stasiun","konstanta","prediksi_proposal","datasets","titik","srgi","lagkorelasi","skenario"].map(n => get(`data/${n}.json`)))
+.then(([R, S, L, G, ST, C, P, D, TT, SR, LK, SK]) => {
   R._rasio = Math.round(R.phi_timur_apr / R.phi_barat_apr);
-  S0.D = {R, S, L, G, ST, C, P, D, TT, SR};
+  S0.D = {R, S, L, G, ST, C, P, D, TT, SR, LK, SK};
   const qs = new URLSearchParams(location.search);
   S0.lang = qs.get("lang") === "en" || (!qs.get("lang") && bacaLokal("lang") === "en") ? "en" : "id";
   siapkanPeta(); siapkanSimulasi(); siapkanTab(); gantiBahasa(S0.lang);
@@ -77,10 +77,12 @@ function siapkanTab() {
 // ---------------------------------------------------------------- beranda
 function renderBeranda() {
   const {R, S, C} = S0.D;
+  const Wn = S.budget.domain.W, bl = t("bulan"), amax = ix => ix.reduce((p, c) => Wn[c] > Wn[p] ? c : p), amin = ix => ix.reduce((p, c) => Wn[c] < Wn[p] ? c : p);
+  $("latar").textContent = t("latar")(R, {timur: bl[amax([4, 5, 6, 7, 8, 9])], barat: bl[amax([10, 11, 0, 1, 2, 3])], p1: bl[amin([2, 3, 4])], p2: bl[amin([8, 9, 10])]});
   $("jawab").textContent = t("jawab")(R);
   $("stripCap").textContent = t("strip_cap");
   const rows = Object.values(S.phi_kedalaman).map((v, i) => [t("kedalaman")[i], v]).reverse();
-  let h = `<table aria-label="${t("strip_cap")}"><tr><th class="row"></th>${t("bln").map(b => `<th>${b}</th>`).join("")}</tr>`;
+  let h = `<table aria-label="${t("strip_cap")}"><tr><th class="row">${S0.lang === "id" ? "Kedalaman dasar laut" : "Seabed depth"}</th>${t("bln").map(b => `<th>${b}</th>`).join("")}</tr>`;
   rows.forEach(([k, v]) => {
     h += `<tr><th class="row">${k}</th>` + v.map((x, i) => {
       const c = kelas(x, C);
@@ -149,6 +151,9 @@ function siapkanPeta() {
   S0.gratLabel = [];
   for (let lo = 106; lo <= 115; lo++) { Lf.polyline([[-8, lo], [-2, lo]], {color: "#7d8b91", weight: .5, opacity: .5, interactive: false}).addTo(grid); S0.gratLabel.push([label([-7.75, lo], ""), "lon", lo]); }
   for (let la = -7; la <= -3; la++) { Lf.polyline([[la, 105], [la, 116]], {color: "#7d8b91", weight: .5, opacity: .5, interactive: false}).addTo(grid); S0.gratLabel.push([label([la, 106.15], ""), "lat", la]); }
+  map.createPane("pudar"); map.getPane("pudar").style.zIndex = 450; map.getPane("pudar").style.pointerEvents = "none";
+  Lf.polygon([[[-8.5, 104.5], [-8.5, 116.5], [-1.5, 116.5], [-1.5, 104.5]], [[-7, 106], [-7, 115], [-3, 115], [-3, 106]]],
+    {pane: "pudar", stroke: false, fillColor: "#F3F7FD", fillOpacity: .6, interactive: false}).addTo(map);
   Lf.rectangle([[-7, 106], [-3, 115]], {color: W.ink, weight: 1.4, dashArray: "6 5", fill: false, interactive: false}).addTo(map);
   S0.front = Lf.geoJSON(G.front_hu3, {style: {color: W.ink, weight: 1.5}, interactive: false});
   const cot = k => Lf.geoJSON(G[`cotidal_${k}`], {style: {color: W.mark, weight: 1}, interactive: false});
@@ -246,7 +251,8 @@ function renderKartu() {
   const d = dataTitik(), bln = t("bulan")[d.m];
   const isi = {...d, latTxt: t("lintang")(p.lat), lonTxt: t("bujur")(p.lon), h: fmt(d.h, 0), u: fmt(d.u, 2), sss: fmt(d.sss[d.m], 1)};
   const maks = Math.max(80, ...d.phi.filter(x => x !== null));
-  el.innerHTML = t("kartu")(isi, bln) +
+  const luar = p.lat < -7 || p.lat > -3 || p.lon < 106 || p.lon > 115;
+  el.innerHTML = (luar ? `<p class="kecil" style="color:#B3261E">${t("kartu_luar")}</p>` : "") + t("kartu")(isi, bln) +
     `<p class="kecil" style="margin-top:14px">${t("grafik_titik")}</p>
      <div class="mini">${d.phi.map((x, b) => `<div class="${b === d.m ? "aktif" : ""}" style="height:${Math.max(3, 100 * (x || 0) / maks)}%;background:${KELAS_WARNA[d.k[b]]}" title="${t("bulan")[b]}: ${t("kelas")[d.k[b]]}"></div>`).join("")}</div>
      <div class="mini-lbl">${t("bln").map(b => `<span>${b[0]}</span>`).join("")}</div>
@@ -378,6 +384,28 @@ function renderTeknis() {
       `</table><p class="kecil">${x.tabel_cat(fmt(s.validasi[0].jarak_km, 1))}</p>`;
   };
   sel.onchange = gambarStasiun; gambarStasiun();
+  const LK = S0.D.LK, wl = [W.deep, W.mark, W.shoal];
+  Plotly.react("lagPlot", LK.map((k, i) => ({x: k.lag, y: k.r, name: k.pasangan, line: {color: wl[i], width: 2}})),
+    LAY({xaxis: {title: id ? "Lag (jam; positif = stasiun kedua tertinggal)" : "Lag (hours; positive = second station lags)", gridcolor: GRID, zerolinecolor: W.ink},
+      yaxis: {title: id ? "Korelasi" : "Correlation", gridcolor: GRID, range: [-0.3, 1]}}), PLOT);
+  $("lagCap").textContent = (id ? "Residu muka laut terfilter 25 jam dikurangi rerata 20 hari (variasi 1–20 hari akibat angin dan cuaca), 1 Jan – 15 Nov 2024. " : "Sea-level residuals, 25-hour filtered minus a 20-day mean (1–20 day variability from wind and weather), 1 Jan – 15 Nov 2024. ") +
+    LK.map(k => `${k.pasangan}: r = ${fmt(k.r_maks, 2)}, lag ${k.lag_terbaik} ${id ? "jam" : "h"}, ${k.jarak_km} km`).join("; ") +
+    (id ? ". Ketiga stasiun naik-turun hampir bersamaan (selisih ≤ 2 jam), tanda bahwa angin menggerakkan muka laut di seluruh pantai utara Jawa sekaligus; Surabaya sedikit mendahului Semarang, searah perambatan ke barat. Resolusi data per jam membatasi ketelitian lag. Sumber: data_derived/lagkorelasi_residu.csv."
+        : ". All three stations rise and fall almost together (≤ 2 h apart), a sign that wind drives sea level along the whole north Java coast at once; Surabaya slightly leads Semarang, consistent with westward propagation. Hourly data limit lag precision. Source: data_derived/lagkorelasi_residu.csv.");
+  $("rekom").innerHTML = id ? `<p>Hasil dashboard ini berasal dari model dan data satelit. Agar bisa dipakai untuk keputusan pengelolaan, kami menyarankan pengukuran berikut:</p><ol>
+    <li><b>Profil CTD dan oksigen terlarut</b> di sepanjang garis dari pantai ke perairan lebih dari 40 m di bagian tengah dan timur, setiap bulan pada Maret–Mei dan Oktober–November, dibandingkan dengan Juli–Agustus. Ini menguji langsung apakah air dasar kekurangan oksigen saat berlapis.</li>
+    <li><b>Mooring dekat dasar</b> (sensor suhu, salinitas, dan oksigen) minimal satu tahun di satu atau dua lokasi yang berlapis kuat, untuk melihat kapan lapisan terbentuk dan pecah.</li>
+    <li><b>Pengukuran arus (ADCP)</b> di wilayah yang menurut peta teraduk pasut, untuk memeriksa kecepatan arus pasut dan letak front h/U³.</li>
+    <li><b>Data pasut setahun penuh</b> dari stasiun BIG di sisi Kalimantan, agar konstanta harmonik bisa dibandingkan dengan model.</li>
+    <li><b>Salinitas permukaan dan dekat dasar</b> di sekitar Selat Karimata pada musim barat, untuk mengukur sumbangan air tawar.</li>
+    <li><b>Catatan hasil tangkapan ikan dasar</b> per bulan dan per lokasi dari nelayan atau pelabuhan perikanan, untuk dicocokkan dengan peta lapisan air.</li></ol>`
+    : `<p>The results here come from models and satellite data. To support management decisions, we recommend these measurements:</p><ol>
+    <li><b>CTD and dissolved-oxygen profiles</b> along lines from the coast into water deeper than 40 m in the central and eastern sea, monthly in March–May and October–November, compared with July–August. This directly tests whether bottom water loses oxygen when layered.</li>
+    <li><b>A near-bottom mooring</b> (temperature, salinity, and oxygen sensors) for at least one year at one or two strongly layered sites, to see when layering forms and breaks down.</li>
+    <li><b>Current measurements (ADCP)</b> where the map shows tidal mixing, to check tidal current speed and the h/U³ front position.</li>
+    <li><b>A full year of tide data</b> from BIG stations on the Kalimantan side, so harmonic constants can be compared with the model.</li>
+    <li><b>Surface and near-bottom salinity</b> around the Karimata Strait in the west monsoon, to measure the freshwater contribution.</li>
+    <li><b>Bottom-fish catch records</b> by month and location from fishers or fishing ports, to compare with the layering maps.</li></ol>`;
   // validasi SRGI sisi Kalimantan
   const SR = S0.D.SR;
   $("srgiIntro").textContent = id
@@ -433,6 +461,39 @@ function renderTeknis() {
     const cls = b.status.startsWith("tidak") ? "tidak" : b.status;
     const hip = id ? b.hipotesis : b.hipotesis.replace("Hipotesis", "Hypothesis");
     return `<tr><td>${hip}</td><td>${id ? b.prediksi : PRED_EN[b.id]}</td><td>${H[b.hasil]}</td><td><span class="status ${cls}">${x.status[b.status]}</span></td></tr>`; }).join("") + "</table>";
+  // skenario tambahan (panel 7): ENSO
+  const SK = S0.D.SK, kp = (per, v) => SK.komposit.find(r => r.periode.startsWith(per) && r.variabel === v);
+  const pv = p => p < 0.001 ? "< 0,001".replace(",", id ? "," : ".") : "= " + fmt(p, 2 + (p < 0.01 ? 1 : 0));
+  const sd = kp("semua", "phi_dalam"), sq = kp("semua", "Q"), sw = kp("semua", "W"), ss = kp("semua", "phi_S"), st = kp("semua", "phi_T"), pd_ = kp("peralihan", "phi_dalam");
+  const terbaik = v => SK.lag.reduce((p, c) => c[v] > p[v] ? c : p), l0 = SK.lag[0], lb = terbaik("phi_dalam");
+  const dekat = SK.lag.filter(r => r.phi_dalam >= lb.phi_dalam - 0.01).map(r => r.lag_bulan), lr = dekat.length > 1 ? `${Math.min(...dekat)}–${Math.max(...dekat)}` : `${lb.lag_bulan}`;
+  const lT = terbaik("phi_T"), lS = terbaik("phi_S"), bln0 = t("bulan")[(11 + Math.min(...dekat)) % 12], bln1 = t("bulan")[(11 + Math.max(...dekat)) % 12];
+  const sg = x => (x > 0 ? "+" : "") + fmt(x, 1), persen = Math.round(100 * sd.beda_elnino_lanina / SK.phi_dalam_rentang_musiman);
+  $("skenario").innerHTML = id ? `<p><b>Pertanyaan:</b> apakah kondisi air dasar yang buruk berubah saat El Niño atau La Niña?</p>
+    <p class="putusan"><b>Jawaban: sedikit.</b> Pada bulan El Niño, φ perairan 60–100 m rata-rata ${sg(sd.elnino_rata)} J/m³ dari normal, sedangkan pada bulan La Niña ${sg(sd.lanina_rata)} J/m³. Selisihnya ${fmt(sd.beda_elnino_lanina, 1)} J/m³ (p ${pv(sd.p_welch)}), sekitar ${persen}% dari rentang musiman (${fmt(SK.phi_dalam_rentang_musiman, 1)} J/m³).</p>
+    <p>Penyebab utamanya <b>pemanasan</b>: fluks panas ke laut ${sg(sq.elnino_rata)} W/m² saat El Niño dan ${sg(sq.lanina_rata)} W/m² saat La Niña (p ${pv(sq.p_welch)}), sehingga bagian suhu φ ikut naik (p ${pv(st.p_welch)}). Angin tidak berbeda nyata (selisih ${fmt(sw.beda_elnino_lanina, 2)} m/s, p ${pv(sw.p_welch)}), begitu pula bagian salinitas φ (p ${pv(ss.p_welch)}). Pada masa peralihan (Mar–Mei, Okt–Nov) selisih φ perairan dalam ${fmt(pd_.beda_elnino_lanina, 1)} J/m³ dan tidak nyata secara statistik (p ${pv(pd_.p_welch)}).</p>
+    <p><b>Responsnya tertunda.</b> Korelasi ONI dengan anomali φ perairan dalam paling kuat ${lr} bulan kemudian (r = ${fmt(lb.phi_dalam, 2)}), jauh lebih kuat daripada pada bulan yang sama (r = ${fmt(l0.phi_dalam, 2)}). Fluks panas merespons langsung (r = ${fmt(l0.Q, 2)} tanpa jeda); bagian suhu φ memuncak sekitar ${lT.lag_bulan} bulan setelah ONI (r = ${fmt(lT.phi_T, 2)}) dan bagian salinitas sekitar ${lS.lag_bulan} bulan (r = ${fmt(lS.phi_S, 2)}). Penyebab respons salinitas belum kami telusuri karena data curah hujan tidak diunduh. Grafik kiri memperlihatkan pola ini: anomali positif terbesar muncul pertengahan 2016 dan awal 2024, setelah puncak El Niño 2015 dan 2023.</p>
+    <p><b>Artinya untuk pemantauan:</b> indeks ONI bisa dipakai sebagai peringatan dini sekitar ${lr} bulan sebelumnya. El Niño yang memuncak sekitar Desember paling terasa di perairan dalam sekitar ${bln0}–${bln1}, di akhir masa peralihan pertama. Meski begitu, irama musim tetap jauh lebih menentukan daripada ENSO.</p>`
+    : `<p><b>Question:</b> do poor bottom-water conditions change during El Niño or La Niña?</p>
+    <p class="putusan"><b>Answer: slightly.</b> In El Niño months, φ in 60–100 m water averages ${sg(sd.elnino_rata)} J/m³ from normal, and ${sg(sd.lanina_rata)} J/m³ in La Niña months. The difference is ${fmt(sd.beda_elnino_lanina, 1)} J/m³ (p ${pv(sd.p_welch)}), about ${persen}% of the seasonal range (${fmt(SK.phi_dalam_rentang_musiman, 1)} J/m³).</p>
+    <p>The main cause is <b>heating</b>: heat flux into the sea is ${sg(sq.elnino_rata)} W/m² in El Niño and ${sg(sq.lanina_rata)} W/m² in La Niña (p ${pv(sq.p_welch)}), so the temperature part of φ rises (p ${pv(st.p_welch)}). Wind does not differ significantly (difference ${fmt(sw.beda_elnino_lanina, 2)} m/s, p ${pv(sw.p_welch)}), nor does the salinity part of φ (p ${pv(ss.p_welch)}). In the transition months (Mar–May, Oct–Nov) the deep-water φ difference is ${fmt(pd_.beda_elnino_lanina, 1)} J/m³ and not statistically significant (p ${pv(pd_.p_welch)}).</p>
+    <p><b>The response is delayed.</b> The correlation between ONI and the deep-water φ anomaly is strongest ${lr} months later (r = ${fmt(lb.phi_dalam, 2)}), much stronger than in the same month (r = ${fmt(l0.phi_dalam, 2)}). Heat flux responds immediately (r = ${fmt(l0.Q, 2)} with no lag); the temperature part of φ peaks about ${lT.lag_bulan} months after ONI (r = ${fmt(lT.phi_T, 2)}) and the salinity part about ${lS.lag_bulan} months after (r = ${fmt(lS.phi_S, 2)}). We have not traced the cause of the salinity response because rainfall data were not downloaded. The left chart shows the pattern: the largest positive anomalies appear in mid-2016 and early 2024, after the 2015 and 2023 El Niño peaks.</p>
+    <p><b>For monitoring:</b> the ONI index can serve as an early warning about ${lr} months ahead. An El Niño peaking around December is felt most in deep water around ${bln0}–${bln1}, at the end of the first transition season. Still, the seasonal cycle matters far more than ENSO.</p>`;
+  const FW = {"El Niño": "#C2410C", "La Niña": W.deep, "Netral": W.grey}, FN = f => id ? f : (f === "Netral" ? "Neutral" : f);
+  Plotly.react("skenPlot1", [{x: SK.waktu, y: SK.phi_dalam_anom, type: "bar", name: id ? "Anomali φ perairan 60–100 m" : "φ anomaly, 60–100 m water",
+      marker: {color: SK.fase.map(f => FW[f])}, hovertext: SK.fase.map(FN)},
+    {x: SK.waktu, y: SK.oni, name: "ONI", yaxis: "y2", line: {color: W.ink, width: 1.5}}],
+    LAY({yaxis: {title: "J/m³", gridcolor: GRID, zerolinecolor: W.ink}, yaxis2: {title: "ONI (°C)", overlaying: "y", side: "right", showgrid: false, zeroline: false},
+      margin: {l: 56, r: 50, t: 8, b: 44}}), PLOT);
+  const fs = ["El Niño", "Netral", "La Niña"], kol = {"El Niño": "elnino_rata", "Netral": "netral_rata", "La Niña": "lanina_rata"};
+  Plotly.react("skenPlot2", fs.map(f => ({x: id ? ["Semua bulan", "Masa peralihan"] : ["All months", "Transition months"], y: [sd[kol[f]], pd_[kol[f]]], type: "bar", name: FN(f), marker: {color: FW[f]}})),
+    LAY({barmode: "group", yaxis: {title: id ? "Anomali φ perairan 60–100 m (J/m³)" : "φ anomaly, 60–100 m water (J/m³)", gridcolor: GRID, zerolinecolor: W.ink}}), PLOT);
+  $("skenCap1").textContent = id ? "Anomali φ bulanan perairan 60–100 m (warna batang = fase ENSO: oranye El Niño, biru La Niña, abu netral) dan indeks ONI, 2015–2024." : "Monthly φ anomaly in 60–100 m water (bar colour = ENSO phase: orange El Niño, blue La Niña, grey neutral) and the ONI index, 2015–2024.";
+  $("skenCap2").textContent = id ? `Rata-rata anomali per fase. Jumlah bulan: El Niño ${sd.elnino_n}, netral ${sd.netral_n}, La Niña ${sd.lanina_n}.` : `Mean anomaly by phase. Months: El Niño ${sd.elnino_n}, neutral ${sd.netral_n}, La Niña ${sd.lanina_n}.`;
+  $("skenCatatan").innerHTML = id ? `<p><b>Metode.</b> Fase ENSO dari indeks ONI NOAA CPC: El Niño bila ONI ≥ +0,5 °C dan La Niña bila ≤ −0,5 °C selama minimal lima musim berurutan. Anomali = nilai bulan itu dikurangi rata-rata bulan yang sama 2015–2024. Selisih El Niño dan La Niña diuji dengan uji t Welch. Sumber: <code>02_process/p7_skenario_enso.py</code>, <code>data_derived/skenario_enso_bulanan.csv</code> dan <code>skenario_enso_komposit.csv</code>.</p>
+    <p><b>Keterbatasan.</b> Hanya 10 tahun data (beberapa kejadian El Niño dan satu La Niña panjang 2021–2022). Bulan-bulan berurutan saling terkait, jadi nilai p cenderung terlalu optimis. Curah hujan tidak diunduh, sehingga pengaruh air tawar hanya dinilai dari bagian salinitas φ.</p>`
+    : `<p><b>Method.</b> ENSO phase from the NOAA CPC ONI index: El Niño when ONI ≥ +0.5 °C and La Niña when ≤ −0.5 °C for at least five consecutive seasons. Anomaly = the month's value minus the 2015–2024 mean for that month. The El Niño–La Niña difference is tested with Welch's t-test. Source: <code>02_process/p7_skenario_enso.py</code>, <code>data_derived/skenario_enso_bulanan.csv</code> and <code>skenario_enso_komposit.csv</code>.</p>
+    <p><b>Limitations.</b> Only 10 years of data (a few El Niño events and one long La Niña in 2021–2022). Consecutive months are correlated, so p-values are likely optimistic. Rainfall was not downloaded, so freshwater effects are judged only from the salinity part of φ.</p>`;
   // uji klaim
   $("putusan").innerHTML = id ? `Klaim <b>benar sebagian</b>. Laut Jawa teraduk penuh hanya di perairan dangkal (&lt; 20 m: φ ${fmt(R.phi_dangkal_agu)}–${fmt(R.phi_dangkal_apr)} J/m³). Perairan 60–100 m berlapis sepanjang tahun (${fmt(R.phi_dalam_agu)}–${fmt(R.phi_dalam_apr)} J/m³), paling kuat pada ${t("bulanDari")(R.phi_maks_bulan)} dan ${t("bulanDari")(R.phi_maks2_bulan)}.`
     : `The claim is <b>partly true</b>. The Java Sea is fully mixed only in shallow water (&lt; 20 m: φ ${fmt(R.phi_dangkal_agu)}–${fmt(R.phi_dangkal_apr)} J/m³). Water 60–100 m deep is layered all year (${fmt(R.phi_dalam_agu)}–${fmt(R.phi_dalam_apr)} J/m³), strongest in ${t("bulanDari")(R.phi_maks_bulan)} and ${t("bulanDari")(R.phi_maks2_bulan)}.`;

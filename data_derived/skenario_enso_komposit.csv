@@ -1,0 +1,15 @@
+periode,variabel,elnino_rata,elnino_n,lanina_rata,lanina_n,netral_rata,netral_n,beda_elnino_lanina,p_welch
+semua bulan,phi,0.566,44,-1.172,30,0.223,46,1.738,0.055
+semua bulan,phi_T,0.554,44,-0.609,30,-0.132,46,1.163,0.0
+semua bulan,phi_S,0.012,44,-0.563,30,0.355,46,0.575,0.417
+semua bulan,phi_dalam,2.1,44,-4.534,30,0.948,46,6.635,0.026
+semua bulan,luas_berlapis_pct,0.491,44,-1.586,30,0.564,46,2.077,0.131
+semua bulan,Q,6.502,44,-6.994,30,-1.658,46,13.496,0.0
+semua bulan,W,-0.017,44,0.013,30,0.008,46,-0.03,0.855
+"peralihan (Mar-Mei, Okt-Nov)",phi,0.028,20,-0.979,13,0.715,17,1.007,0.454
+"peralihan (Mar-Mei, Okt-Nov)",phi_T,0.482,20,-0.488,13,-0.194,17,0.97,0.042
+"peralihan (Mar-Mei, Okt-Nov)",phi_S,-0.454,20,-0.491,13,0.909,17,0.037,0.973
+"peralihan (Mar-Mei, Okt-Nov)",phi_dalam,0.33,20,-3.238,13,2.088,17,3.568,0.433
+"peralihan (Mar-Mei, Okt-Nov)",luas_berlapis_pct,-0.57,20,-1.869,13,2.1,17,1.3,0.544
+"peralihan (Mar-Mei, Okt-Nov)",Q,5.771,20,-8.182,13,-0.533,17,13.952,0.025
+"peralihan (Mar-Mei, Okt-Nov)",W,0.142,20,-0.114,13,-0.08,17,0.256,0.223

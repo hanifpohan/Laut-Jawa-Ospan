@@ -3,7 +3,7 @@ const T = {
 id: {
   judul: "Laut Jawa: selalu teraduk penuh?",
   brand: "Laut Jawa · Kelompok 18 OSPAN",
-  label_stasiun: "Stasiun", tab_beranda: "Beranda", tab_peta: "Peta", tab_faq: "Tanya-jawab", tab_simulasi: "Simulasi", tab_teknis: "Untuk tim teknis",
+  label_stasiun: "Stasiun", tab_beranda: "Beranda", tab_peta: "Peta", tab_faq: "FAQ", tab_simulasi: "Simulasi", tab_teknis: "Analisis Teknis",
   bulan: ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],
   bln: ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"],
   kelas: ["Teraduk", "Lapisan lemah", "Berlapis", "Sangat berlapis"],
@@ -14,8 +14,8 @@ id: {
     "Air dasar terputus dari permukaan; pasokan oksigen ke dasar paling terhambat."],
   kedalaman: ["< 20 m", "20–40 m", "40–60 m", "60–100 m"],
   jawab: R => `Tidak sepanjang tahun. Perairan dangkal dekat pantai memang teraduk, tetapi bagian tengah dan timur yang lebih dalam punya potensi air dasar terputus dari permukaan hampir sepanjang tahun, paling kuat pada ${T.id.bulanDari(R.phi_maks_bulan)} dan ${T.id.bulanDari(R.phi_maks2_bulan)}.`,
-  strip_cap: "Kondisi kolom air menurut bulan dan kedalaman perairan, rata-rata 2015–2024. Arahkan kursor ke kotak untuk melihat nilainya.",
-  cta_peta: "Cek lokasi di peta", cta_faq: "Baca tanya-jawab",
+  strip_cap: "Kondisi kolom air menurut bulan dan kedalaman dasar laut, rata-rata 2015–2024. Arahkan kursor ke kotak untuk melihat nilainya.",
+  cta_peta: "Cek lokasi di peta", cta_faq: "Baca FAQ",
   ringkasan_judul: "Ringkasan",
   ringkasan: R => `
     <p><b>Kapan paling buruk?</b> Pada ${T.id.bulanDari(R.phi_maks_bulan)} dan ${T.id.bulanDari(R.phi_maks2_bulan)}, saat angin melemah di antara dua musim angin (monsun) dan matahari memanaskan permukaan. Air permukaan yang hangat dan tawar mengapung di atas air dasar, sehingga keduanya tidak tercampur. Bagian laut yang berlapis mencapai ${R.frac_berlapis_maks}% luas, dan turun ke ${R.frac_berlapis_min}% saat angin timur paling kencang.</p>
@@ -45,7 +45,7 @@ id: {
   kartu_darat: "Titik ini di darat atau di luar data. Klik di laut.",
   kartu: (p, bln) => `
     <h3>${p.latTxt}, ${p.lonTxt}</h3>
-    <p class="kecil">Kedalaman sekitar <b>${p.h} m</b></p>
+    <p class="kecil">Kedalaman dasar laut sekitar <b>${p.h} m</b></p>
     <p class="status-besar" style="--c:${p.warna}">${p.kelasNama}</p>
     <p>pada ${bln}. ${p.kelasArti}</p>
     <p><b>Bulan dengan potensi air dasar terputus:</b> ${p.bulanBerlapis || "tidak ada; sepanjang tahun lapisan di lokasi ini lemah atau tidak ada."}</p>
@@ -75,29 +75,32 @@ id: {
     ["φ (phi)", "Angka yang kami pakai untuk mengukur kekuatan lapisan air, dalam joule per meter kubik. Nol berarti teraduk penuh."],
     ["Salinitas", "Kadar garam air laut, dalam psu. Air bersalinitas rendah lebih ringan."]],
   sim_intro: "Ubah kondisi untuk melihat apakah air akan teraduk atau berlapis dalam sebulan. Nilai awal diambil dari data.",
-  sim_label: {Q: "Panas matahari yang masuk ke laut", W: "Kecepatan angin", U: "Kecepatan arus pasang surut", h: "Kedalaman perairan", dS: "Air permukaan lebih tawar sebesar"},
+  sim_label: {Q: "Panas matahari yang masuk ke laut", W: "Kecepatan angin", U: "Kecepatan arus pasang surut", h: "Kedalaman dasar laut", dS: "Air permukaan lebih tawar sebesar"},
   sim_hint: {Q: "Makin besar, makin mudah berlapis", W: "Makin kencang, makin teraduk", U: "Makin kuat, makin teraduk", h: "Makin dalam, makin sulit diaduk", dS: "Makin tawar, makin berlapis"},
   sim_preset: "Isi dengan kondisi rata-rata:", sim_preset_titik: "titik dari peta",
   sim_hasil: (naik, kelasNama) => naik ? `Dalam sebulan, air cenderung <b>makin berlapis</b>. Pemanasan matahari lebih kuat daripada pengadukan angin dan pasang surut.` : `Dalam sebulan, air cenderung <b>tetap teraduk</b>. Angin dan pasang surut cukup kuat untuk mencampur air.`,
   sim_ujung: ["teraduk", "berlapis"],
   sim_rinci: "Lihat perhitungan",
   sim_pasut: aduk => aduk ? "Arus pasang surut cukup kuat untuk mengaduk sampai dasar." : "Arus pasang surut tidak cukup kuat untuk mengaduk sampai dasar.",
-  teknis_intro: "Bagian ini untuk dosen dan tim teknis: semua isi wajib kartu kasus, dengan rumus, validasi, dan keterbatasan.",
-  panel_peta: "Letak 8 panel wajib kartu kasus di dashboard ini",
+  teknis_intro: "Rincian analisis untuk tim teknis klien: data, metode, validasi, dan keterbatasan.",
+  panel_peta: "Indeks isi dashboard",
   panel_list: [
     ["1", "Ringkasan awam ≤ 300 kata", "Beranda, bagian Ringkasan"],
     ["2", "Peta interaktif", "Tab Peta"],
-    ["3", "Stasiun dan deret waktu", "Tab ini, Stasiun pasang surut"],
-    ["4", "Prediksi vs hasil", "Tab ini, Prediksi vs hasil"],
-    ["5", "Uji klaim + 2–3 bukti", "Tab ini, Uji klaim"],
+    ["3", "Stasiun dan deret waktu", "Tab Analisis Teknis, Stasiun pasang surut"],
+    ["4", "Prediksi vs hasil", "Tab Analisis Teknis, Prediksi vs hasil"],
+    ["5", "Uji klaim + 2–3 bukti", "Tab Analisis Teknis, Uji klaim"],
     ["6", "Kalkulator “bagaimana jika”", "Tab Simulasi (nilai bawaan dari lokasi di peta)"],
-    ["7", "Skenario tambahan (H8)", "Tab ini, Skenario tambahan"],
-    ["8", "Metode dan data", "Tab ini, Metode dan data"]],
+    ["7", "Skenario tambahan (H8)", "Tab Analisis Teknis, Skenario tambahan"],
+    ["8", "Metode dan data", "Tab Analisis Teknis, Metode dan data"]],
   diagram: {teraduk: "Teraduk", berlapis: "Berlapis", angin: "Angin kencang", pasut: "Arus pasang surut",
     campur: "Air tercampur dari permukaan sampai dasar", oksi: "Oksigen sampai ke dasar", matahari: "Panas matahari",
     tawar: "Air hujan dan sungai", atas: "Lapisan atas: hangat dan lebih tawar", batas: "Batas lapisan", bawah: "Lapisan bawah: lebih dingin dan asin",
     kurang: "Oksigen dekat dasar berkurang", kapan1: "Perairan dangkal (< 20 m) hampir sepanjang tahun", kapan2: "Perairan > 40 m, terutama Mar–Apr dan Okt–Nov", dasar: "Dasar laut"},
   diagram_cap: "Gambaran sederhana, tidak berskala. Angin dan arus pasang surut mengaduk air; panas matahari dan air tawar membentuk lapisan.",
+  latar: (R, a) => `Laut Jawa adalah laut dangkal di atas Paparan Sunda, membentang antara Pulau Jawa dan Kalimantan. Di wilayah kajian ini luasnya sekitar ${R.luas_ribu_km2} ribu km², dengan kedalaman rata-rata hanya sekitar ${R.h_rata_m} m, dan lebih dari separuhnya (${R.persen_lt40}%) lebih dangkal dari 40 m. Lautnya mengikuti irama angin musim (monsun): angin paling kencang pada musim timur (puncaknya ${a.timur}) dan musim barat (${a.barat}), sementara pada masa peralihan (${a.p1} dan ${a.p2}) angin melemah. Laut Jawa juga menerima air yang lebih tawar dari Laut Cina Selatan lewat Selat Karimata dan dari sungai-sungai besar di sekitarnya, dan merupakan salah satu daerah tangkapan ikan dasar penting di Indonesia. Karena dangkal, laut ini sering dianggap selalu teraduk dari permukaan sampai dasar. Benarkah?`,
+  faq_judul: "Frequently Asked Questions", kartu_luar: "Titik ini di luar wilayah kajian (106–115° BT, 3–7° LS); data ditampilkan hanya sebagai konteks.",
+  sub_lag: "Lag-korelasi residu antarstasiun", sub_rekom: "Rekomendasi pengukuran lapangan",
   peran_judul: "Apa artinya untuk Anda", tim_judul: "Tim penyusun", tim_sub: "Kelompok 18, mata kuliah Oseanografi Pantai, Program Studi Oseanografi, Institut Teknologi Bandung.",
   peran: (R, SR, f, nb) => {
     const tg = k => SR.find(s => s.kode === k), kal = ["TSGT", "PLHR"].map(tg).filter(Boolean).map(s => s.tunggang_obs), cr = tg("CRBN");
@@ -109,7 +112,7 @@ id: {
   cari_label: "Cari pelabuhan atau pulau", cari_ph: "misalnya Rembang",
   putar: "Putar 12 bulan", jeda: "Jeda", cetak: "Cetak kartu ini",
   sub_stasiun: "Stasiun pasang surut", sub_srgi: "Validasi stasiun SRGI BIG: Cirebon dan sisi Kalimantan (7–9 Desember 2026)", sub_prediksi: "Prediksi vs hasil", sub_klaim: "Uji klaim", sub_skenario: "Skenario tambahan (H8)", sub_metode: "Metode dan data",
-  skenario_kosong: "Skenario dari dosen belum diberikan. Bagian ini diisi setelah skenario diterima.",
+  skenario_kosong: "Skenario tambahan sedang disiapkan.",
   pembagian: "Pembagian kerja", pembagian_kosong: "Akan diisi.",
   bulanDari: s => ({Jan:"Januari",Feb:"Februari",Mar:"Maret",Apr:"April",Mei:"Mei",Jun:"Juni",Jul:"Juli",Agu:"Agustus",Sep:"September",Okt:"Oktober",Nov:"November",Des:"Desember"})[s] || s,
   lintang: v => `${Math.abs(v).toFixed(2).replace(".", ",")}° LS`, bujur: v => `${v.toFixed(2).replace(".", ",")}° BT`,
@@ -118,7 +121,7 @@ id: {
 en: {
   judul: "Is the Java Sea always fully mixed?",
   brand: "Java Sea · Group 18 Coastal Oceanography",
-  label_stasiun: "Station", tab_beranda: "Home", tab_peta: "Map", tab_faq: "Questions", tab_simulasi: "Simulation", tab_teknis: "For technical reviewers",
+  label_stasiun: "Station", tab_beranda: "Home", tab_peta: "Map", tab_faq: "FAQ", tab_simulasi: "Simulation", tab_teknis: "Technical Analysis",
   bulan: ["January","February","March","April","May","June","July","August","September","October","November","December"],
   bln: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
   kelas: ["Well mixed", "Weakly layered", "Layered", "Strongly layered"],
@@ -129,8 +132,8 @@ en: {
     "Bottom water is cut off from the surface; oxygen supply to the seabed is most restricted."],
   kedalaman: ["< 20 m", "20–40 m", "40–60 m", "60–100 m"],
   jawab: R => `Not all year. Shallow coastal waters are mixed, but the deeper central and eastern parts can have bottom water cut off from the surface almost all year, most strongly in ${T.en.bulanDari(R.phi_maks_bulan)} and ${T.en.bulanDari(R.phi_maks2_bulan)}.`,
-  strip_cap: "Water-column condition by month and water depth, 2015–2024 average. Hover over a cell to see its value.",
-  cta_peta: "Check a location on the map", cta_faq: "Read the questions",
+  strip_cap: "Water-column condition by month and seabed depth, 2015–2024 average. Hover over a cell to see its value.",
+  cta_peta: "Check a location on the map", cta_faq: "Read the FAQ",
   ringkasan_judul: "Summary",
   ringkasan: R => `
     <p><b>When is it worst?</b> In ${T.en.bulanDari(R.phi_maks_bulan)} and ${T.en.bulanDari(R.phi_maks2_bulan)}, when the wind weakens between the two monsoon seasons and the sun heats the surface. Warm, fresher surface water floats on top of the bottom water, so the two do not mix. Up to ${R.frac_berlapis_maks}% of the sea is layered, dropping to ${R.frac_berlapis_min}% when the east monsoon wind is strongest.</p>
@@ -160,7 +163,7 @@ en: {
   kartu_darat: "This point is on land or outside the data. Click at sea.",
   kartu: (p, bln) => `
     <h3>${p.latTxt}, ${p.lonTxt}</h3>
-    <p class="kecil">Depth about <b>${p.h} m</b></p>
+    <p class="kecil">Seabed depth about <b>${p.h} m</b></p>
     <p class="status-besar" style="--c:${p.warna}">${p.kelasNama}</p>
     <p>in ${bln}. ${p.kelasArti}</p>
     <p><b>Months when bottom water may be cut off:</b> ${p.bulanBerlapis || "none; layering here is weak or absent all year."}</p>
@@ -190,29 +193,32 @@ en: {
     ["φ (phi)", "The number we use to measure layering strength, in joules per cubic metre. Zero means fully mixed."],
     ["Salinity", "The salt content of seawater, in psu. Low-salinity water is lighter."]],
   sim_intro: "Change the conditions to see whether the water will stay mixed or become layered within a month. Starting values come from the data.",
-  sim_label: {Q: "Solar heat entering the sea", W: "Wind speed", U: "Tidal current speed", h: "Water depth", dS: "Surface water fresher by"},
+  sim_label: {Q: "Solar heat entering the sea", W: "Wind speed", U: "Tidal current speed", h: "Seabed depth", dS: "Surface water fresher by"},
   sim_hint: {Q: "More heat, easier to layer", W: "Stronger wind, more mixing", U: "Stronger current, more mixing", h: "Deeper water is harder to mix", dS: "Fresher water, more layering"},
   sim_preset: "Fill with average conditions:", sim_preset_titik: "point from the map",
   sim_hasil: naik => naik ? `Within a month, the water tends to <b>become more layered</b>. Solar heating is stronger than wind and tidal mixing.` : `Within a month, the water tends to <b>stay mixed</b>. Wind and tides are strong enough to mix it.`,
   sim_ujung: ["mixed", "layered"],
   sim_rinci: "Show the calculation",
   sim_pasut: aduk => aduk ? "Tidal currents are strong enough to mix down to the seabed." : "Tidal currents are not strong enough to mix down to the seabed.",
-  teknis_intro: "This section is for lecturers and technical reviewers: all required content of the case card, with formulas, validation, and limitations.",
-  panel_peta: "Where the 8 required panels of the case card are in this dashboard",
+  teknis_intro: "Detailed analysis for the client's technical team: data, methods, validation, and limitations.",
+  panel_peta: "Dashboard contents",
   panel_list: [
     ["1", "Lay summary ≤ 300 words", "Home, Summary"],
     ["2", "Interactive map", "Map tab"],
-    ["3", "Stations and time series", "This tab, Tide stations"],
-    ["4", "Prediction vs result", "This tab, Prediction vs result"],
-    ["5", "Claim test + 2–3 evidence", "This tab, Claim test"],
+    ["3", "Stations and time series", "Technical Analysis tab, Tide stations"],
+    ["4", "Prediction vs result", "Technical Analysis tab, Prediction vs result"],
+    ["5", "Claim test + 2–3 evidence", "Technical Analysis tab, Claim test"],
     ["6", "“What if” calculator", "Simulation tab (defaults from a map location)"],
-    ["7", "Additional scenario (H8)", "This tab, Additional scenario"],
-    ["8", "Methods and data", "This tab, Methods and data"]],
+    ["7", "Additional scenario (H8)", "Technical Analysis tab, Additional scenario"],
+    ["8", "Methods and data", "Technical Analysis tab, Methods and data"]],
   diagram: {teraduk: "Mixed", berlapis: "Layered", angin: "Strong wind", pasut: "Tidal currents",
     campur: "Water mixed from surface to seabed", oksi: "Oxygen reaches the seabed", matahari: "Solar heating",
     tawar: "Rain and river water", atas: "Upper layer: warm and fresher", batas: "Layer boundary", bawah: "Lower layer: cooler and saltier",
     kurang: "Less oxygen near the seabed", kapan1: "Shallow water (< 20 m) almost all year", kapan2: "Water > 40 m, mainly Mar–Apr and Oct–Nov", dasar: "Seabed"},
   diagram_cap: "Simplified sketch, not to scale. Wind and tidal currents stir the water; solar heating and fresh water build layers.",
+  latar: (R, a) => `The Java Sea is a shallow sea on the Sunda Shelf, lying between Java and Borneo. Within this study area it covers about ${R.luas_ribu_km2} thousand km², with an average depth of only about ${R.h_rata_m} m, and more than half of it (${R.persen_lt40}%) is shallower than 40 m. The sea follows the rhythm of the monsoon: winds are strongest in the east monsoon (peaking in ${a.timur}) and the west monsoon (${a.barat}), and weaken in the transition months (${a.p1} and ${a.p2}). The Java Sea also receives fresher water from the South China Sea through the Karimata Strait and from large rivers around it, and is one of Indonesia's important bottom-fish grounds. Because it is shallow, it is often assumed to be mixed from surface to seabed all the time. Is that true?`,
+  faq_judul: "Frequently Asked Questions", kartu_luar: "This point is outside the study area (106–115° E, 3–7° S); data are shown for context only.",
+  sub_lag: "Lagged correlation of residuals between stations", sub_rekom: "Recommended field measurements",
   peran_judul: "What this means for you", tim_judul: "The team", tim_sub: "Group 18, Coastal Oceanography course, Oceanography Study Program, Institut Teknologi Bandung.",
   peran: (R, SR, f, nb) => {
     const tg = k => SR.find(s => s.kode === k), kal = ["TSGT", "PLHR"].map(tg).filter(Boolean).map(s => s.tunggang_obs), cr = tg("CRBN");
@@ -224,7 +230,7 @@ en: {
   cari_label: "Find a port or island", cari_ph: "e.g. Rembang",
   putar: "Play 12 months", jeda: "Pause", cetak: "Print this card",
   sub_stasiun: "Tide stations", sub_srgi: "Validation with SRGI BIG stations: Cirebon and the Kalimantan side (7–9 December 2026)", sub_prediksi: "Prediction vs result", sub_klaim: "Claim test", sub_skenario: "Additional scenario (H8)", sub_metode: "Methods and data",
-  skenario_kosong: "The lecturer has not yet given the scenario. This section will be filled once it is received.",
+  skenario_kosong: "An additional scenario is being prepared.",
   pembagian: "Division of work", pembagian_kosong: "To be added.",
   bulanDari: s => ({Jan:"January",Feb:"February",Mar:"March",Apr:"April",Mei:"May",Jun:"June",Jul:"July",Agu:"August",Sep:"September",Okt:"October",Nov:"November",Des:"December"})[s] || s,
   lintang: v => `${Math.abs(v).toFixed(2)}° S`, bujur: v => `${v.toFixed(2)}° E`,

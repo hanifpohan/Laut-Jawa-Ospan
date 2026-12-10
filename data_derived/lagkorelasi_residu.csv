@@ -1,0 +1,4 @@
+stasiun_1,stasiun_2,lag_terbaik_jam,r_maks,r_lag0,jarak_km,n_jam
+Jakarta (Kolinamil),Semarang,0,0.786,0.786,400,7666
+Jakarta (Kolinamil),Surabaya,-1,0.571,0.57,656,6027
+Semarang,Surabaya,-2,0.792,0.789,257,6026

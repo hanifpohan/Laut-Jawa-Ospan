@@ -57,3 +57,19 @@ Dashboard: `docs/index.html` (GitHub Pages, folder `/docs`).
 
 Hitungan 5 ditambahkan karena empat hitungan wajib hanya mencakup T1 dan T3, sedangkan
 aturannya minimal tiga topik.
+
+## Letak 8 panel wajib kartu kasus di dashboard
+
+| # | Panel wajib | Letak di dashboard |
+|---|---|---|
+| 1 | Ringkasan awam ≤ 300 kata | Tab Beranda, bagian Ringkasan (didahului latar belakang dan jawaban singkat) |
+| 2 | Peta interaktif (bujur–lintang, legenda, satuan, pemilih waktu) | Tab Peta |
+| 3 | Stasiun dan deret waktu (mentah, terfilter, residu, harmonik, spektrum, lag-korelasi) | Tab Analisis Teknis, Stasiun pasang surut |
+| 4 | Prediksi vs hasil | Tab Analisis Teknis, Prediksi vs hasil |
+| 5 | Uji klaim + 2–3 bukti | Tab Analisis Teknis, Uji klaim |
+| 6 | Kalkulator "bagaimana jika" (nilai bawaan dari lokasi) | Tab Simulasi |
+| 7 | Skenario tambahan (H8) | Tab Analisis Teknis, Skenario tambahan |
+| 8 | Metode dan data (dataset, langkah, keterbatasan, repositori, pembagian kerja) | Tab Analisis Teknis, Metode dan data |
+
+Rekomendasi pengukuran lapangan (B5) ada di Tab Analisis Teknis, sebelum Metode dan data.
+Daftar yang sama juga ada di bagian paling bawah Tab Analisis Teknis.

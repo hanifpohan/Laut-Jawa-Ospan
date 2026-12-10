@@ -80,3 +80,9 @@ dipakai sebagai klimatologi, bukan pembanding bulan per bulan dengan GLORYS.
 | `hu3_tpxo.nc`, `hu3_ringkasan.csv`, `hu3_sst_front.csv`, `sst_grad_climatology.nc` | D2, D4 | `02_process/p2_hu3.py` |
 | `karimata_transport_*.csv`, `sss_climatology.nc`, `sss_phiS_wilayah.csv` | D6 | `02_process/p6_karimata.py` |
 | `docs/data/*` (dashboard) | semua di atas | `03_dashboard/build_dashboard_data.py` |
+
+## Skenario tambahan H8 (ENSO)
+- **ONI** (Oceanic Niño Index, NOAA CPC): https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt, diunduh 10 Des 2026,
+  disimpan `data_raw/oni.ascii.txt` (1950–2026, anomali SST Niño 3.4 rata-rata 3 bulan, ERSSTv5).
+- Diolah `02_process/p7_skenario_enso.py` → `data_derived/skenario_enso_bulanan.csv`, `skenario_enso_komposit.csv`.
+  Fase: El Niño ONI ≥ +0,5 dan La Niña ≤ −0,5 selama ≥ 5 musim berurutan.
