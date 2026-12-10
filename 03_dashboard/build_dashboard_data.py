@@ -26,6 +26,7 @@ CMAPS = {
     "arus": mcolors.LinearSegmentedColormap.from_list("arus", ["#F7F7F2", "#E7B3C9", "#B0306A", "#5E1338"]),
     "fz": mcolors.ListedColormap(["#B0306A", "#E7B3C9", "#9CC3CF", "#1E4E66"]),
 }
+CMAPS["anom"] = mcolors.LinearSegmentedColormap.from_list("anom", ["#0A4AA6", "#8DB2E8", "#F7F7F2", "#F2B36B", "#C2410C"])
 NORMS = {"fz": mcolors.BoundaryNorm([0, 0.25, 1.5, 3, 8], 4)}
 from scipy import signal
 import utide
@@ -148,6 +149,23 @@ for key, L in layers.items():
     fig.savefig(MAPS / f"legend_{key}.png", transparent=True); plt.close(fig)
     L["legend"] = f"data/maps/legend_{key}.png?v={VERSI}"
 simpan("peta_layer.json", layers)
+
+# peta komposit skenario ENSO (p7_skenario_enso.py): anomali phi per fase, musim, dan jeda
+sp = xr.open_dataset(DER / "skenario_enso_peta.nc")
+skp = {"vmin": -20, "vmax": 20, "peta": {}, "n_bulan": {}}
+for k in sp.jeda.values:
+    for f in sp.fase.values:
+        for m in sp.musim.values:
+            key = f"{int(k)}_{'elnino' if f.startswith('El') else 'lanina'}_{m}"
+            skp["peta"][key] = peta_png(sp.phi_anom.sel(jeda=k, fase=f, musim=m).where(phi.h <= 100), f"enso_{key}", -20, 20, "anom")
+            skp["n_bulan"][key] = int(sp.n_bulan.sel(jeda=k, fase=f, musim=m))
+fig, ax = plt.subplots(figsize=(3.6, 0.46), dpi=160)
+fig.subplots_adjust(left=0.04, right=0.96, bottom=0.5, top=0.95)
+cb = matplotlib.colorbar.ColorbarBase(ax, cmap=CMAPS["anom"], orientation="horizontal", norm=mcolors.Normalize(-20, 20))
+cb.outline.set_visible(False); cb.ax.tick_params(labelsize=6.5, colors="#4A5B66", length=2)
+fig.savefig(MAPS / "legend_enso.png", transparent=True); plt.close(fig)
+skp["legend"] = f"data/maps/legend_enso.png?v={VERSI}"
+simpan("skenario_peta.json", skp)
 
 # garis front & cotidal
 gj = {"front_hu3": kontur_geojson(hu3.log_hu3, C.LOG_HU3_KRITIS)}

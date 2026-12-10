@@ -188,3 +188,39 @@ footer .wrap{padding-top:18px;padding-bottom:28px}
 .tim b{display:block;font-size:14px;line-height:1.35}
 .tim span{font-size:13px;color:var(--ink2)}
 @media (max-width:760px){.tim{grid-template-columns:repeat(2,minmax(0,1fr))}.brand span{display:none}}
+
+/* FAQ: ilustrasi dan tombol */
+.faq .aksi{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.faq-ilus{margin:12px 0;background:var(--white);border:1px solid var(--rule);border-radius:6px;padding:10px}
+.diagram-kecil{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.diagram-kecil svg{width:100%;height:auto}
+@media (max-width:640px){.diagram-kecil{grid-template-columns:1fr}}
+
+/* halaman skenario */
+.skenario-teks{max-width:46em}
+.sken-peta{display:grid;grid-template-columns:260px 1fr;gap:18px;margin:12px 0 30px}
+.sken-kontrol fieldset{border:0;padding:0;margin:0 0 14px}
+.sken-kontrol legend{font-weight:700;margin-bottom:4px}
+.sken-kontrol label{display:block;margin:3px 0;font-size:15px}
+.sken-kontrol img{width:100%;max-width:260px;display:block;margin:6px 0}
+.sken-map{height:480px;border:1px solid var(--rule);border-radius:6px}
+.slider-jeda{display:flex;align-items:center;gap:12px;margin:8px 0 4px;flex-wrap:wrap}
+.slider-jeda input{width:240px}
+@media (max-width:760px){.sken-peta{grid-template-columns:1fr}.sken-map{height:380px}}
+
+/* flowchart alur pengolahan */
+.alur{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:10px 0;position:relative}
+.alur-kol{display:flex;flex-direction:column;gap:8px;position:relative}
+.alur-kol h4{margin:0 0 4px;font-size:14px;color:var(--ink2)}
+.alur-kol:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;border:6px solid transparent;border-left-color:var(--deep)}
+.alur-node{font:600 14px var(--sans);text-align:left;padding:9px 11px;border:1.5px solid var(--rule);border-radius:6px;background:var(--white);color:var(--ink);cursor:pointer}
+.alur-node:hover{border-color:var(--deep)}
+.alur-node.terkait{border-color:var(--deep);background:var(--shoal-tint)}
+.alur-node.aktif{background:var(--deep);border-color:var(--deep);color:var(--white)}
+.alur-info{background:var(--shoal-tint);border-left:4px solid var(--deep);padding:12px 16px;margin:8px 0 24px;border-radius:0 6px 6px 0}
+.alur-info h4{margin:0 0 6px}
+@media (max-width:760px){.alur{grid-template-columns:1fr}.alur-kol:not(:last-child)::after{right:50%;top:auto;bottom:-14px;border-left-color:transparent;border-top-color:var(--deep)}}
+
+/* referensi */
+.referensi{padding-left:1.6em;font-size:14px;line-height:1.55}
+.referensi li{margin:0 0 6px}

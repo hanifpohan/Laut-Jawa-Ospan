@@ -21,6 +21,7 @@
       <a role="tab" href="#peta" data-tab="peta" data-i18n="tab_peta"></a>
       <a role="tab" href="#faq" data-tab="faq" data-i18n="tab_faq"></a>
       <a role="tab" href="#simulasi" data-tab="simulasi" data-i18n="tab_simulasi"></a>
+      <a role="tab" href="#skenario" data-tab="skenario" data-i18n="tab_skenario"></a>
       <a role="tab" href="#teknis" data-tab="teknis" data-i18n="tab_teknis"></a>
     </nav>
     <div class="lang" role="group" aria-label="Bahasa / Language">
@@ -44,8 +45,6 @@
     </div>
     <h2 data-i18n="peran_judul"></h2>
     <div class="peran" id="peran"></div>
-    <h2 data-i18n="ringkasan_judul"></h2>
-    <div class="prose" id="ringkasan"></div>
     <h2 data-i18n="tim_judul"></h2>
     <p class="kecil" data-i18n="tim_sub"></p>
     <ul class="tim" id="tim"></ul>
@@ -103,6 +102,34 @@
   </div>
 </section>
 
+<!-- SKENARIO EL NINO / LA NINA -->
+<section class="tab" id="tab-skenario" role="tabpanel" hidden>
+  <div class="wrap lebar">
+    <h1 data-i18n="sken_judul"></h1>
+    <div id="skenario" class="prose skenario-teks"></div>
+    <h2 data-i18n="sken_peta_judul"></h2>
+    <p class="kecil" data-i18n="sken_peta_intro"></p>
+    <div class="sken-peta">
+      <div class="sken-kontrol">
+        <fieldset id="skenFase"></fieldset>
+        <fieldset id="skenMusim"></fieldset>
+        <fieldset id="skenJeda"></fieldset>
+        <img id="skenLegend" alt="">
+        <p class="kecil" id="skenInfo"></p>
+      </div>
+      <div id="skenMap" class="sken-map"></div>
+    </div>
+    <h2 data-i18n="sken_waktu_judul"></h2>
+    <label class="slider-jeda"><span id="jedaLbl"></span><input type="range" id="jedaSel" min="0" max="12" value="0"><b id="jedaR"></b></label>
+    <figure><div id="skenPlot1" class="plot"></div><figcaption id="skenCap1"></figcaption></figure>
+    <div class="dua">
+      <figure><div id="skenPlot2" class="plot"></div><figcaption id="skenCap2"></figcaption></figure>
+      <figure><div id="skenPlot3" class="plot"></div><figcaption id="skenCap3"></figcaption></figure>
+    </div>
+    <div class="catatan" id="skenCatatan"></div>
+  </div>
+</section>
+
 <!-- TEKNIS (panel 3, 4, 5, 7, 8) -->
 <section class="tab" id="tab-teknis" role="tabpanel" hidden>
   <div class="wrap lebar">
@@ -137,22 +164,20 @@
     </div>
     <div class="catatan" id="gagal"></div>
 
-    <h2 id="t-skenario" data-i18n="sub_skenario"></h2>
-    <div id="skenario" class="prose"></div>
-    <div class="dua">
-      <figure><div id="skenPlot1" class="plot"></div><figcaption id="skenCap1"></figcaption></figure>
-      <figure><div id="skenPlot2" class="plot"></div><figcaption id="skenCap2"></figcaption></figure>
-    </div>
-    <div class="catatan" id="skenCatatan"></div>
-
     <h2 id="t-rekom" data-i18n="sub_rekom"></h2>
     <div id="rekom" class="prose"></div>
 
     <h2 id="t-metode" data-i18n="sub_metode"></h2>
     <div id="datasetTabel"></div>
+    <h3 data-i18n="alur_judul"></h3>
+    <p class="kecil" data-i18n="alur_intro"></p>
+    <div id="alur" class="alur"></div>
+    <div id="alurInfo" class="alur-info"></div>
     <div id="metodeTeks" class="prose"></div>
     <h3 data-i18n="pembagian"></h3>
-    <p data-i18n="pembagian_kosong"></p>
+    <div id="pembagianTabel"></div>
+    <h2 id="t-ref" data-i18n="ref_judul"></h2>
+    <ol id="referensi" class="referensi"></ol>
     <h3 data-i18n="panel_peta"></h3>
     <div id="panelList"></div>
   </div>

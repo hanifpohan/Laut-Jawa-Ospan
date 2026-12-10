@@ -102,3 +102,27 @@ print(lag.to_string())
 print(d.fase.value_counts().to_string())
 print(d.groupby(d.index.year).fase.agg(lambda s: s.value_counts().to_dict()).to_string())
 print(k.to_string())
+
+# 6. peta komposit anomali phi per fase dan musim, untuk jeda 0 dan 5 bulan
+#    (anomali pada bulan t+k dikelompokkan menurut fase ENSO pada bulan t; musim = bulan t+k)
+MUSIM_KEL = {"semua": list(range(1, 13)), "peralihan1": [3, 4, 5], "timur": [6, 7, 8, 9], "peralihan2": [10, 11], "barat": [12, 1, 2]}
+ph_all = xr.open_dataset(DERIVED / "phi_monthly.nc").phi
+an = ph_all.groupby("time.month") - ph_all.groupby("time.month").mean()
+tt = pd.DatetimeIndex(an.time.values)
+JEDA, FASE = [0, 5], ["El Niño", "La Niña"]
+arr = np.full((len(JEDA), len(FASE), len(MUSIM_KEL)) + an.shape[1:], np.nan, dtype="float32")
+nb = np.zeros((len(JEDA), len(FASE), len(MUSIM_KEL)), dtype=int)
+for a_, k in enumerate(JEDA):
+    fase_k = fase.reindex(tt - pd.DateOffset(months=k)).values  # fase ENSO k bulan sebelumnya
+    for b_, f in enumerate(FASE):
+        for c_, bl in enumerate(MUSIM_KEL.values()):
+            sel = (fase_k == f) & np.isin(tt.month, bl)
+            nb[a_, b_, c_] = sel.sum()
+            if sel.sum():
+                arr[a_, b_, c_] = an.isel(time=np.where(sel)[0]).mean("time").values
+peta = xr.Dataset({"phi_anom": (("jeda", "fase", "musim", "latitude", "longitude"), arr),
+                   "n_bulan": (("jeda", "fase", "musim"), nb)},
+                  coords={"jeda": JEDA, "fase": FASE, "musim": list(MUSIM_KEL), "latitude": an.latitude, "longitude": an.longitude})
+peta.phi_anom.attrs["units"] = "J m-3"
+peta.to_netcdf(DERIVED / "skenario_enso_peta.nc")
+print(peta.n_bulan.to_dataframe().unstack("musim"))
